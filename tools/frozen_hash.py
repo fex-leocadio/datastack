@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Print the SHA-256 of what `docs/eval/prereg-fatia1.md` declares frozen: the two frozen sections and the scorer.
+
+    python tools/frozen_hash.py
+
+The numbers are the ones of the table "What is frozen, and how to check it" of that file; `tests/t0/test_prereg_freeze.py`
+compares the three places. The text is read as UTF-8 with the line ends of the repository (LF).
+
+- pilot:  from the heading "## Utility pilot" to the last line before "### Result (2026-12-07)", without the blank
+          lines at the end.
+- light:  the section "## Light check (2026-12-08)", from its heading to the last line before the next "## " heading
+          (its final line end included, the blank line after it not).
+- scorer: the bytes of `tests/e2e/pilot_score.py`.
+"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PREREG = ROOT / "docs" / "eval" / "prereg-fatia1.md"
+SCORER = ROOT / "tests" / "e2e" / "pilot_score.py"
+
+
+def section(text: str, heading: str) -> str:
+    """From `heading` to the next heading of the same level, as the robot of the checks reads it."""
+    start = text.find(heading)
+    if start < 0:
+        return ""
+    rest = text[start:]
+    end = rest.find("\n## ", 10)
+    return rest if end < 0 else rest[:end]
+
+
+def frozen(root: Path = ROOT) -> dict[str, str]:
+    text = (root / PREREG.relative_to(ROOT)).read_bytes().decode("utf-8")
+    pilot = section(text, "## Utility pilot")
+    pilot = pilot[:pilot.index("### Result (2026-12-07)")].rstrip("\n")
+    light = section(text, "## Light check")
+    digest = lambda data: hashlib.sha256(data).hexdigest()   # noqa: E731
+    return {"pilot": digest(pilot.encode("utf-8")), "light": digest(light.encode("utf-8")),
+            "scorer": digest((root / SCORER.relative_to(ROOT)).read_bytes())}
+
+
+if __name__ == "__main__":
+    for name, value in frozen().items():
+        print(f"{name:7} {value}")

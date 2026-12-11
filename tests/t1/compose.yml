@@ -1,0 +1,43 @@
+# T1 integration services (D35: DuckDB + local Postgres). Maintainers only.
+# Synthetic credentials; nothing here is a real secret.
+#   docker compose -f tests/t1/compose.yml up -d --wait
+#   docker compose -f tests/t1/compose.yml down -v
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ds
+      POSTGRES_PASSWORD: ds-test-password
+      POSTGRES_DB: ds
+      POSTGRES_HOST_AUTH_METHOD: md5
+      POSTGRES_INITDB_ARGS: --auth-host=md5 --auth-local=md5
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ds -d ds"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  pgbouncer:
+    # Pinned by digest (release v1.26.1-p0 of the edoburu image, PgBouncer 1.26.1).
+    image: edoburu/pgbouncer@sha256:488422e38cff912895d0d65d8963fcd306e6ac589a724398b6eb8e294e94d624
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ds
+      DB_PASSWORD: ds-test-password
+      DB_NAME: ds
+      AUTH_TYPE: md5
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "50"
+      DEFAULT_POOL_SIZE: "5"
+    ports:
+      - "56432:5432"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ds"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

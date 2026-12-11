@@ -1,0 +1,11 @@
+# Test configuration only. dataStack is not a Python package: the skills are
+# Markdown (D5); Python runs the generator and the free test tiers (T0, T1).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "t0: static tests over the repo (free, every PR, no network, no containers)",
+  "t1: integration tests with the DuckDB CLI and Postgres in Docker (free, every PR)",
+  "e2e: a real skill run in a hermetic Claude Code session (D94; calls a model, only with DS_E2E=1, never in the free tiers)",
+  "attacks: the small attack suite (D10 as amended on 2026-12-08): scripted attacks against the pinned host binary with a fake model API; free, skipped where the binary is not installed",
+]
+addopts = "-ra --strict-markers"

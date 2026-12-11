@@ -1,0 +1,7 @@
+# Maintainer toolchain only (D5): people who use the skills install nothing from here.
+# Pinned (D28 item 3). Upgrading any line is a PR that reruns T0 + T1.
+pytest==9.2.0
+PyYAML==6.0.3
+jsonschema==4.26.0
+sqlglot==30.30.0
+duckdb==2.0.0

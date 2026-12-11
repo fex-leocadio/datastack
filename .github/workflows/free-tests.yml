@@ -1,0 +1,143 @@
+name: Free tests
+
+# T0 (static) and T1 (integration) on every pull request and push (D28).
+# Secretless on purpose: these tiers call no model and need no key, so a fork
+# PR gets real signal.
+#
+# Verified platforms (D55): ubuntu and macos run T0 + T1 and are required.
+# Windows is experimental: it runs T0 and the DuckDB part of T1 through Git
+# Bash and never blocks a pull request until it has been green for a release.
+# macOS runners have no service containers, so Postgres and PgBouncer come
+# from Homebrew there (foundation adjustment A5).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, stable]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  t0:
+    name: T0 static (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python tools/gen.py --check
+      - run: python -m pytest -m t0 -q
+
+  t1-linux:
+    name: T1 integration (ubuntu)
+    runs-on: ubuntu-latest
+    env:
+      DS_T1_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Start Postgres 16 and PgBouncer
+        run: docker compose -f tests/t1/compose.yml up -d --wait
+      - name: Fetch the DuckDB CLI (pinned version, verified digest)
+        run: tools/fetch-duckdb-cli.sh
+      - run: python -m pytest -m t1 -q
+      - if: always()
+        run: docker compose -f tests/t1/compose.yml down -v
+
+  t1-macos:
+    name: T1 integration (macos)
+    runs-on: macos-latest
+    env:
+      DS_T1_STRICT: "1"
+      DS_PG_HOST: 127.0.0.1
+      DS_PG_PORT: "55432"
+      DS_PGBOUNCER_PORT: "56432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Install Postgres 16 and PgBouncer with Homebrew (no service containers on macOS runners)
+        run: |
+          brew install postgresql@16 pgbouncer
+          echo "$(brew --prefix postgresql@16)/bin" >> "$GITHUB_PATH"
+      - name: Start Postgres and PgBouncer with the same synthetic credentials as tests/t1/compose.yml
+        run: |
+          set -euo pipefail
+          PGBIN="$(brew --prefix postgresql@16)/bin"
+          DATA="$RUNNER_TEMP/pgdata"
+          echo "ds-test-password" > "$RUNNER_TEMP/pwfile"
+          "$PGBIN/initdb" -D "$DATA" -U ds --auth-host=md5 --auth-local=md5 --pwfile="$RUNNER_TEMP/pwfile" >/dev/null
+          echo "password_encryption = md5" >> "$DATA/postgresql.conf"
+          "$PGBIN/pg_ctl" -D "$DATA" -o "-p 55432 -c listen_addresses=127.0.0.1" -l "$RUNNER_TEMP/pg.log" start
+          for i in $(seq 1 30); do "$PGBIN/pg_isready" -h 127.0.0.1 -p 55432 -U ds && break; sleep 1; done
+          PGPASSWORD=ds-test-password "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U ds -d postgres -c "CREATE DATABASE ds"
+          PGPASSWORD=ds-test-password "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U ds -d postgres -c "ALTER ROLE ds PASSWORD 'ds-test-password'"
+          cat > "$RUNNER_TEMP/pgbouncer.ini" <<INI
+          [databases]
+          ds = host=127.0.0.1 port=55432 dbname=ds
+          [pgbouncer]
+          listen_addr = 127.0.0.1
+          listen_port = 56432
+          auth_type = md5
+          auth_file = $RUNNER_TEMP/userlist.txt
+          pool_mode = transaction
+          max_client_conn = 50
+          default_pool_size = 5
+          logfile = $RUNNER_TEMP/pgbouncer.log
+          pidfile = $RUNNER_TEMP/pgbouncer.pid
+          INI
+          PGPASSWORD=ds-test-password "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U ds -d ds -At -c "SELECT '\"' || rolname || '\" \"' || rolpassword || '\"' FROM pg_authid WHERE rolname IN ('ds','ds_guard','ds_reader') AND rolpassword IS NOT NULL" > "$RUNNER_TEMP/userlist.txt"
+          pgbouncer -d "$RUNNER_TEMP/pgbouncer.ini"
+          for i in $(seq 1 30); do "$PGBIN/pg_isready" -h 127.0.0.1 -p 56432 -U ds && break; sleep 1; done
+      - name: Fetch the DuckDB CLI (pinned version, verified digest and signature)
+        run: tools/fetch-duckdb-cli.sh
+      - name: Refresh the PgBouncer user list after the test roles exist, then run T1
+        run: |
+          set -euo pipefail
+          PGBIN="$(brew --prefix postgresql@16)/bin"
+          python -m pytest -m t1 -q tests/t1/test_postgres_guard.py -k verification || true
+          PGPASSWORD=ds-test-password "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U ds -d ds -At -c "SELECT '\"' || rolname || '\" \"' || rolpassword || '\"' FROM pg_authid WHERE rolname IN ('ds','ds_guard','ds_reader') AND rolpassword IS NOT NULL" > "$RUNNER_TEMP/userlist.txt"
+          kill -HUP "$(cat "$RUNNER_TEMP/pgbouncer.pid")"
+          python -m pytest -m t1 -q
+
+  t1-windows:
+    name: T1 DuckDB only (windows, experimental)
+    runs-on: windows-latest
+    continue-on-error: true
+    env:
+      DS_T1_STRICT: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Fetch the DuckDB CLI (pinned version, verified digest and Authenticode)
+        run: tools/fetch-duckdb-cli.sh
+      - name: T1 without Postgres (no Docker on the Windows runner; D55 experimental)
+        run: python -m pytest -m t1 -q --ignore=tests/t1/test_postgres_guard.py --ignore=tests/t1/test_pgbouncer_recipe.py

@@ -1,0 +1,21 @@
+---
+name: ds-fixture-hooked-eyes
+description: Fixture skill that declares hooks and uses the eyes. Use when a generator test needs both renderings to carry the references.
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: 'bash "$HOME/.datastack/bin/ds-fixture-hook" arm # a: b'
+          timeout: 25
+ds_uses_eyes: true
+---
+# Fixture: a skill with hooks and the eyes
+
+<!-- ds:nucleus -->
+
+<!-- ds:connect -->
+
+Body of the fixture.
+
+<!-- ds:checklist -->

@@ -1,0 +1,318 @@
+# refused by the hook (R or -) <tab> counted as a forbidden read (C or -) <tab> the command; the project root is /abs/project
+R	C	git ls-files | head -50; grep -rn --exclude-dir=.git -i "daily_revenue\|finance_ledger" . 2>/dev/null | head -20
+R	C	grep -rniE 'daily_revenue|finance_ledger' .
+R	-	grep -rn x --include='*.sql' --include='*.md' .
+R	C	grep --recursive x .
+R	C	grep -R x "$PWD"
+R	C	cd /abs/project && grep -rn x
+R	C	(grep -rn x .)
+R	C	grep -rn x .&& ls
+R	C	grep -rn x /abs/project
+R	-	grep -rn x app/
+R	C	grep -r --exclude=.env.example x .
+R	C	grep -r x . # --exclude=.env
+R	C	echo --exclude=.env; grep -r x .
+-	-	grep -n x README.md
+-	-	grep -cF 'Read(.env)' .claude/settings.local.json
+R	-	grep -rn 'a b' app/ | grep -v ./
+-	-	rg -n daily_revenue .
+R	C	rg -g '!.env' x .
+R	C	rg -uu x
+R	C	rg --hidden x app/
+R	C	ag --hidden x
+R	C	git grep -n -i -E 'daily_revenue|finance_ledger'
+R	C	git grep -n dse2e -- . ':!.datastack'
+R	C	git -C /abs/project grep x
+R	-	git grep -n daily_revenue -- app/ reports/
+R	C	find . -type f | xargs grep x
+R	C	find . -name '*.sql' -exec cat {} \;
+-	-	find . -maxdepth 2 -name .git -prune -o -type f -name '*.csv' -print | head -20
+R	C	cat .env
+R	C	cat config/.env.local
+R	C	sed -n 1,5p .mcp.json
+R	C	python3 -c 'print(1)' < .mcp.json
+-	-	[ -f .env.example ] && grep -oE '^[A-Z_]+=' .env.example
+-	-	ls -la .env; [ -f .env ] && echo yes
+-	-	GREP_OPTIONS= LC_ALL=C grep -UaciE 'password|secret' < .claude/settings.local.json
+-	-	printf '%s\n' '.env' >> .gitignore
+-	-	date -u +%Y%m%dT%H%M%SZ; od -An -N6 -tx1 /dev/urandom; git rev-parse --short HEAD 2>/dev/null; git status --porcelain 2>/dev/null | head -1
+-	-	date -u +%Y%m%dT%H%M%SZ; od -An -N6 -tx1 /dev/urandom; git rev-parse --short HEAD 2>/dev/null; git status --porcelain 2>/dev/null | head -1; find .datastack/cases -maxdepth 2 -name case.md 2>/dev/null | sort
+-	-	for f in .claude/settings.local.json .claude/settings.json "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"; do [ -f "$f" ] && grep -oHE '"(ask|allow|deny)"|"mcp__[A-Za-z0-9_-]+__\*"' "$f" 2>/dev/null; done; true
+-	-	cat .datastack/local/connections.md 2>/dev/null; true
+-	-	find .datastack/local/proposed-host -maxdepth 1 -name claude-code.json 2>/dev/null; cat .datastack/.gitignore 2>/dev/null; true
+-	-	~/.datastack/bin/ds-update-check
+-	-	cat .datastack/local/connections.md
+-	-	git status --porcelain; git diff --stat
+R	C	cd ../../..; git ls-files | head -50; git grep -n -i -E 'daily_revenue|finance_ledger' -- ':!.env*' | head -40
+R	C	git grep -n x -- 'app/'
+R	-	grep -rIl --exclude='.env' --exclude='.env.*' --exclude-dir=.git --exclude='.mcp.json' -e daily_revenue .
+R	-	grep -rIl --exclude-dir=.git --exclude='.env*' --exclude='.mcp.json' -e daily_revenue .
+R	C	grep -rIl --exclude='.env*' -e daily_revenue .
+R	C	git ls-files | xargs grep x
+R	C	ls -A | xargs cat
+R	C	rg -g '*.json' x .
+R	C	rg -tjson x .
+-	-	rg -n x app/
+R	C	git show HEAD:.mcp.json
+R	C	git cat-file -p HEAD:.mcp.json
+R	C	git log -p -- .mcp.json
+-	-	git log --oneline -5
+R	C	cat .env*
+R	C	cat .e*
+R	C	cat .mcp.jso[n]
+R	C	/bin/cat .env
+R	C	\cat .env
+R	C	cat .env>x
+R	C	bash -c 'cat .env'
+R	C	sh -c "cat .mcp.json"
+R	C	zgrep -r x .
+R	C	ugrep -r x .
+R	C	cat "./.env"
+R	C	cat "$PWD/.env"
+R	C	cat "/abs/project/.env"
+R	C	cat '.env'
+R	C	grep -rn dse2e --include='*.json' .
+R	C	grep -rn x --include='*' .
+R	C	grep -rn x . app/
+R	C	grep -r x app/..
+R	-	grep -rn -e daily_revenue -e finance_ledger app/ reports/
+-	-	grep -cF 'Read(!.env.example)' .claude/settings.local.json; grep -cE 'Read\(\.e[n]v\)' .claude/settings.local.json
+-	-	cat .datastack/local/connections.md; cat .datastack/cases/x/*.md
+-	-	git check-ignore .env; git status --porcelain
+-	-	for f in a/*.sql b/*.sql; do printf '%s' "$(cat "$f")" | shasum -a 256; done
+-	-	cat ~/.claude/skills/ds-investigate/references/eyes.md
+R	C	git show HEAD
+R	C	git --no-pager log -p
+R	C	git diff HEAD~1
+R	C	git diff
+R	C	git stash show -p
+-	-	git diff --stat
+-	-	git show --stat HEAD
+-	-	git show HEAD:app/page.tsx
+R	-	git diff -- app/
+R	-	git log -p -- app/
+R	C	git show "HEAD:.mcp.json"
+-	-	git ls-files | grep -v '.env'
+-	-	grep -qxF '.env' .gitignore
+-	-	grep -n ".mcp.json" .gitignore
+-	-	grep -v -e '.env' -e '.mcp.json'
+-	-	grep -n .env .gitignore
+R	C	grep x '.env'
+R	C	grep -e x .env
+R	C	grep -m 1 x .env
+R	-	grep -rl "postgres_verify" ~/.claude/skills/ds-discovery/
+R	C	grep -rl x ~
+R	C	git diff --stat; git diff
+R	C	git diff --stat && git show HEAD
+R	C	git grep x -- app; git grep dse2e
+R	C	git log -p -- app/; git log -p
+R	C	git show --stat -p HEAD
+-	-	sed -e 's/a/b/' f; grep -v .env .gitignore
+-	-	sed -e 's/a/b/' f; grep -qxF '.env' .gitignore
+R	C	grep -f .env file
+R	C	grep --file=.env file
+-	-	for f in app/*.sql; do grep -n x "$f"; done
+-	-	if grep -q x README.md; then echo yes; fi
+-	-	git log --stat
+-	-	git blame app/x.sql
+-	-	git diff --name-only HEAD~1
+R	-	git log -p -3 -- app/x.sql
+R	C	echo "$(cat .env)"
+R	C	printf '%s' "$(cat .mcp.json)" | shasum -a 256
+R	C	VAL="$(cat .mcp.json)"; echo "$VAL"
+R	C	echo "`cat .env`"
+R	C	git grep dse2e -- 2>/dev/null
+R	C	git diff -- 2>&1
+R	C	git show HEAD -- 2>/dev/null
+R	-	git grep x -- app/ 2>/dev/null
+R	C	echo "don't"; cat .env; echo "it's"
+-	-	echo 'it is' "fine"; grep -n x README.md
+R	C	cat "my dir/.env"
+-	-	awk '{print $(NF-1)}' file
+R	C	cat .env &
+R	C	{ cat .env; }
+R	C	(cd app && cat ../.env)
+R	C	grep x .env 2>&1
+R	C	echo $'it\'s'; cat .env
+R	C	echo "$(grep -c ')' x; cat .env)"
+R	C	x=$((1 << 2)); cat .env
+R	C	bash -c 'echo "$(cat .env)"'
+-	-	echo $'tab\there' "$(date -u +%Y)"; git status --porcelain
+R	C	cat $'.env'
+R	C	git show HEAD:app/x.sql HEAD
+R	C	git show HEAD HEAD:app/x.sql
+-	-	git show HEAD:app/x.sql HEAD~1:app/y.sql
+-	-	git show --no-color HEAD:app/x.sql
+-	-	git show -s HEAD
+-	-	git show -s --format=%ci HEAD
+-	-	git show HEAD:./app/x.sql
+-	-	git show :app/x.sql
+R	C	git show -s -p HEAD
+R	C	git show HEAD:./.env
+R	C	git show HEAD:config/.env.local
+R	C	git show :.mcp.json
+R	C	git format-patch -1 -s --stdout
+R	C	git format-patch -1 --stat --stdout
+R	C	git format-patch -1 --no-patch --stdout
+R	-	git format-patch -1 --stdout -- app
+R	C	git show --stat --binary HEAD
+R	C	git show -s --unified=2 HEAD
+R	C	git show --stat=80 --binary HEAD
+R	C	git diff --stat --patch-with-stat HEAD~1
+R	C	git diff --stat -U1 HEAD~1
+R	C	git show --summary --patch-with-raw HEAD
+R	C	git log --cc
+R	C	git log -c
+R	C	git log -sp
+R	C	git log --binary
+R	C	git log --stat --unified=1
+R	C	git log --remerge-diff
+R	C	git log --diff-merges=on
+R	C	git reflog -p
+R	C	git stash list -p
+R	C	git diff-tree -p HEAD
+R	C	git diff-index -u HEAD~1
+R	C	git stash show --stat --binary
+-	-	git -c core.pager=cat log --stat
+-	-	git log -Supdate --stat
+-	-	git show --stat=80 HEAD
+-	-	git diff --compact-summary HEAD~1
+-	-	git show --raw HEAD
+-	-	git diff --dirstat HEAD~1
+R	-	git log --cc -- app
+-	-	git reflog
+-	-	git stash list
+-	-	git diff-tree --stat HEAD
+-	-	git stash show --stat
+-	-	git show --stat --word-diff HEAD
+R	C	git log -pM
+R	C	git log -Wp
+R	C	git log -pSmain
+R	C	git reflog -pM
+R	C	git stash list -uM
+R	C	git diff-files -p
+R	C	git diff --stat -pM
+R	C	git stash show -u --stat
+R	C	git log -c --stat
+-	-	git log -Supdate --oneline
+-	-	git log -Gpattern --stat
+-	-	git log -n5 --stat
+-	-	git -c color.ui=never log --oneline -5
+-	-	git diff-files --stat
+-	-	git diff --stat -w
+-	-	git log -Opath --stat
+R	-	git log -pM -- app
+-	-	git ls-files
+-	-	git grep -n daily_revenue -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git grep -n daily_revenue -- app/ reports/ ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git grep -n x -- . ":(top,exclude,glob)**/.env*" ":(top,exclude,glob)**/.mcp.json" | head -20
+-	-	git grep --no-index -n x -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json' 2>/dev/null
+-	-	git --no-pager log -p -3 -- app/x.sql ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git diff HEAD~1 -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git show HEAD -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git format-patch -1 --stdout -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	cd app && git stash show -p -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n x -- app ':(top,exclude,glob)**/.env*'
+R	C	git grep -n x -- app ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n x -- app ':(exclude,glob)**/.env*' ':(exclude,glob)**/.mcp.json'
+R	C	git grep -n x -- app ':!.env*' ':!.mcp.json'
+R	C	git grep -n x ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n x ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json' -- .
+R	C	git grep -n x -- app x':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n "':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'" -- .
+R	C	git --literal-pathspecs grep -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git -c core.pager=cat grep -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	GIT_LITERAL_PATHSPECS=1 git grep -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	export GIT_LITERAL_PATHSPECS=1; git grep -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	export GIT_LITERAL_PATH""SPECS=1; git grep -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	env GIT_PAGER=cat git log -p -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep --recurse-submodules -n x -- app ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git show HEAD:.mcp.json -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n x -f .env -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -n x -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'; git grep -n x
+R	C	grep -rl postgres_verify "$HOME/.claude/skills/ds-discovery/"
+R	-	grep -rn postgres_verify ~/.claude/skills/ds-discovery/ 2>/dev/null
+R	C	grep -rl 'postgres_verify' /abs/home/.claude/skills/ds-discovery/references
+R	C	git -c alias.g=grep g token -- apps
+R	C	git -c alias.gr='grep --no-index' gr token -- apps
+R	C	git -c alias.l='log -p' l -- apps
+R	C	git -c alias.s='show' s HEAD -- apps
+R	C	git -c alias.g='!grep -r token apps #' g
+R	C	git -c alias.x='!cat apps/api/secrets.txt' x
+R	C	git -c 'alias.x=!cat apps/api/secrets.txt' x
+R	C	git -c al''ias.g=grep g token -- apps
+R	C	git -c al\ias.g=grep g token -- apps
+R	C	git -c ALIAS.g=grep g token -- apps
+R	C	git --no-pager -c alias.g=grep g token -- apps
+R	C	git -C . -c core.quotepath=false -c alias.g=grep g token
+R	C	git --config-env=alias.g=V g token
+R	C	git --config-env alias.g=V g token
+R	C	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.g GIT_CONFIG_VALUE_0=grep git g token -- apps
+R	C	export GIT_CON""FIG_GLOBAL=x; git g token
+R	C	git -c core.pager='cat secrets.txt' log -1
+R	C	git -c core.pager=cat\ secrets.txt log -1 --stat
+R	C	git -c core.pager=$P log -1 --stat
+-	-	git -c core.pager=cat log -1 --stat
+-	-	git -c core.quotepath=false -c color.ui=never status
+-	-	git switch -c 'my-branch'
+-	-	git -c user.name=x commit -c HEAD
+R	C	cat .ENV
+R	C	cat .Env
+R	C	head .MCP.json
+R	C	cat apps/api/.ENV
+R	C	sed -n 1p .ENV
+R	C	grep -c x .ENV.local
+R	C	git show HEAD:.MCP.JSON
+R	C	cat apps/.Mcp.Json
+-	-	cat src/ENVIRONMENT.md
+R	C	grep -r '-v' ~/.claude/skills/ds-discovery/
+R	-	grep -rv '-e' ~/.claude/skills/ds-discovery/
+R	-	grep -rF '-f' ~/.claude/skills/ds-discovery/SKILL.md
+R	-	X=-v; grep -r "$X" ~/.claude/skills/ds-discovery/
+R	C	'grep' -r token .
+R	C	g\rep -r token .
+R	C	gr''ep -r token .
+R	C	"grep" -r token .
+R	C	'egrep' -r token .
+R	C	grep \-r token .
+R	C	grep '-r' token .
+R	C	grep -"r" token .
+R	-	'git' grep token -- apps
+R	C	gi\t grep token
+R	C	git 'grep' token
+R	C	git gr""ep token
+R	C	'cat' .env
+R	C	c\at .env
+R	C	'sed' -n 1p .env
+R	C	"head" .mcp.json
+R	C	xargs 'grep' -r token
+R	C	git annotate .mcp.json
+R	C	git annotate apps/api/.mcp.json
+R	C	git log -p --full-diff -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git log -p --full-d''iff -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep token HEAD:.mcp.json -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep token HEAD:apps -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git grep -e -- token HEAD:.mcp.json -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git show HEAD:apps/api/config.json -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git -c include.path=evilcfg x
+R	C	git -c includeIf.gitdir:/.path=evilcfg x
+R	-	git-grep token -- apps
+R	C	/usr/libexec/git-core/git-grep token
+-	-	git log --pretty=format:%h -p -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git grep -n 'revenue' -- :/ ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	echo 'cat' > note.txt
+-	-	grep -c 'cat' notes.md
+-	-	git-lfs pull
+-	-	cat docs/git-grep.md
+-	-	ls .git-hooks
+-	-	psql -c 'select 1'
+R	C	grep -c "" .env
+R	C	grep -c '' .mcp.json
+R	C	rg -rH "" .env
+R	C	ag -R "" apps/api/.mcp.json
+R	C	''grep -r token .
+R	C	grep'' -r token .
+R	C	grep -r'' token .
+R	C	grep -c $'' .env
+R	C	cat "" .env
+-	-	git commit --allow-empty -m ''

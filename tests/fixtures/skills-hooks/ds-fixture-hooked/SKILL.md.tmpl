@@ -1,0 +1,19 @@
+---
+name: ds-fixture-hooked
+description: Fixture skill that declares hooks. Use when a generator test needs a template with a path freeze in its frontmatter.
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write|MultiEdit|NotebookEdit"
+      hooks:
+        - type: command
+          command: 'bash -c "exec bash \"$HOME/.datastack/bin/ds-fixture-hook\" freeze"'
+          timeout: 25
+ds_uses_eyes: false
+---
+# Fixture: a skill with hooks
+
+<!-- ds:nucleus -->
+
+Body of the fixture.
+
+<!-- ds:checklist -->

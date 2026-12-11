@@ -1,0 +1,246 @@
+# Screen text of dataStack: every ready-made text the person sees, by a stable key, in en, pt and es side by side.
+# HQ 2026-11-15 14:15: stop demanding identical text from the model; what the machine reads stays fixed (the id in
+# `(<id>)`, stop codes, commands, paths, the URL), the rest comes from this catalog in the session's language.
+# Mirror: gstack fixes only what the machine reads ("UI labels can vary; keys must stay the same",
+# scripts/question-registry.ts:33-34 at 91009308).
+#
+# Rules checked by tools/gen.py (it refuses to render otherwise):
+# - every entry has exactly en, pt and es, none empty, none with `|`;
+# - the fixed parts are the same in the three languages: every `<...>` placeholder, every `...` code span, ① ②, the URL;
+# - every key of a group is cited as `key` in the file that carries the group's table.
+# A language without a column: translate the en column, keeping the fixed parts.
+schema: datastack.screen/1
+groups:
+  core:   # src/core/nucleus.md.tmpl (every skill)
+    approval.details:
+      en: "See details"
+      pt: "Ver detalhes"
+      es: "Ver detalles"
+    approval.not_now:
+      en: "Not now"
+      pt: "Agora não"
+      es: "Ahora no"
+    approval.approve:
+      en: "Approve (<id>)"
+      pt: "Aprovar (<id>)"
+      es: "Aprobar (<id>)"
+    approval.timeout_note:
+      en: "No answer, or a timeout, never counts as an approval."
+      pt: "Sem resposta, ou com o tempo esgotado, nunca conta como aprovação."
+      es: "Sin respuesta, o con el tiempo agotado, nunca cuenta como aprobación."
+
+  connect_check:   # src/core/connect-check.md (every door)
+    status.line:
+      en: "Using <stack> · <alias> · <environment> · <access> · <asks>"
+      pt: "Usando <stack> · <alias> · <environment> · <access> · <asks>"
+      es: "Usando <stack> · <alias> · <environment> · <access> · <asks>"
+    status.asks_every:
+      en: "queries to <server> ask for your approval"
+      pt: "consultas a <server> pedem sua licença"
+      es: "las consultas a <server> piden tu aprobación"
+    status.asks_writes:   # Decision 1 of 2026-12-08: a server whose lock is its mark. It says what dataStack does, not what the host does in each mode
+      en: "dataStack's rule no longer asks on queries to <server>; what can change data asks first"
+      pt: "a regra do dataStack não pede mais licença nas consultas a <server>; o que pode mudar dado pede antes"
+      es: "la regla de dataStack ya no pide aprobación en las consultas a <server>; lo que puede cambiar datos la pide antes"
+    status.read_only:
+      en: "read only"
+      pt: "só leitura"
+      es: "solo lectura"
+    status.writes_possible:
+      en: "writes possible"
+      pt: "escrita possível"
+      es: "escritura posible"
+    status.new_tool:   # 2026-12-01: the server gained a tool after the connection; never the words of status.read_only
+      en: "a new tool on the server, not checked"
+      pt: "ferramenta nova no servidor, não conferida"
+      es: "herramienta nueva en el servidor, sin revisar"
+    status.local_copy:
+      en: "queries run on the local copy without a prompt"
+      pt: "as consultas rodam na cópia local sem pedir licença"
+      es: "las consultas corren en la copia local sin pedir aprobación"
+    status.no_lock:
+      en: "<server> without a lock"
+      pt: "<server> sem trava"
+      es: "<server> sin candado"
+    status.bypass_rls:
+      en: "Warning: reads every row, including rows protected by RLS"
+      pt: "Atenção: lê todas as linhas, inclusive as protegidas por RLS"
+      es: "Atención: lee todas las filas, incluso las protegidas por RLS"
+    verify.changed:   # the verification of each session (Decision 1 of 2026-12-08) gave another answer
+      en: "This access no longer passes the read-only check it passed when you connected, so I am locking the connection again before any query."
+      pt: "Este acesso não passa mais na conferência de só-leitura que passou quando você conectou, então vou travar a conexão de novo antes de qualquer consulta."
+      es: "Este acceso ya no pasa la comprobación de solo lectura que pasó cuando te conectaste, así que voy a bloquear la conexión de nuevo antes de cualquier consulta."
+  connect:   # src/references/connect.md.tmpl (the connect section)
+    connect.first:
+      en: "First I'll connect <host> to your database safely: I lock the connection, check that this access can only read, and only then let queries run. It will ask for your approval 2 times."
+      pt: "Primeiro vou ligar o <host> ao seu banco com segurança: travo a conexão, confiro que este acesso só lê e só então deixo as consultas rodarem. Ele vai pedir sua licença 2 vezes."
+      es: "Primero voy a conectar <host> a tu base de datos de forma segura: bloqueo la conexión, compruebo que este acceso solo lee y solo entonces dejo correr las consultas. Te va a pedir aprobación 2 veces."
+    connect.update:
+      en: "Updating the lock on your connection."
+      pt: "Atualizando a trava da sua conexão."
+      es: "Actualizando el candado de tu conexión."
+    recovery.question:
+      en: "Claude Code's automatic protection blocked the write of dataStack's safety rules. They are <n> rules that block and <m> that ask for your approval before every query and every change, plus <k> that allow only dataStack's own files (<allow list>). Is that block a false positive?"
+      pt: "A proteção automática do Claude Code bloqueou a gravação das regras de segurança do dataStack. São <n> regras que bloqueiam e <m> que pedem sua aprovação antes de toda consulta e toda alteração, mais <k> que liberam só os arquivos do próprio dataStack (<allow list>). Esse bloqueio é um falso positivo?"
+      es: "La protección automática de Claude Code bloqueó la escritura de las reglas de seguridad de dataStack. Son <n> reglas que bloquean y <m> que piden tu aprobación antes de cada consulta y cada cambio, más <k> que permiten solo los archivos del propio dataStack (<allow list>). ¿Ese bloqueo es un falso positivo?"
+    recovery.see_rules:
+      en: "See the rules"
+      pt: "Ver as regras"
+      es: "Ver las reglas"
+    recovery.see_rules_desc:
+      en: "Show every rule, then ask again."
+      pt: "Mostra todas as regras e pergunta de novo."
+      es: "Muestra todas las reglas y vuelve a preguntar."
+    recovery.not_now:
+      en: "Not now"
+      pt: "Agora não"
+      es: "Ahora no"
+    recovery.not_now_desc:
+      en: "Write nothing; stop here."
+      pt: "Não grava nada e para aqui."
+      es: "No escribe nada y se detiene aquí."
+    recovery.approve:   # HQ 2026-11-15: pt approved verbatim
+      en: "The block is wrong: write the protection rules (<id>)"
+      pt: "O bloqueio está errado: escreva as regras de proteção (<id>)"
+      es: "El bloqueo está equivocado: escribe las reglas de protección (<id>)"
+    recovery.approve_desc:
+      en: "I confirm auto mode's block is a false positive, and I want these deny, ask and allow rules written to `.claude/settings.local.json`."
+      pt: "Confirmo que o bloqueio do modo auto é um falso positivo e quero estas regras deny, ask e allow gravadas em `.claude/settings.local.json`."
+      es: "Confirmo que el bloqueo del modo auto es un falso positivo y quiero estas reglas deny, ask y allow escritas en `.claude/settings.local.json`."
+    recovery.way_out:
+      en: "This is rare. To go on: leave auto mode (in Claude Code, Shift+Tab until the mode line no longer says auto), run this again and approve Claude Code's own prompt for `.claude/settings.local.json`."
+      pt: "Isto é raro. Para seguir: saia do modo auto (no Claude Code, Shift+Tab até a linha de modo não dizer mais auto), rode de novo e aprove o pedido do próprio Claude Code para `.claude/settings.local.json`."
+      es: "Esto es raro. Para seguir: sal del modo auto (en Claude Code, Shift+Tab hasta que la línea de modo ya no diga auto), ejecútalo de nuevo y aprueba el pedido del propio Claude Code para `.claude/settings.local.json`."
+    end.done:
+      en: "Done. I'll ask for your approval before every query to the database, and I don't open password files. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto. Vou pedir sua licença antes de toda consulta ao banco, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Te voy a pedir aprobación antes de cada consulta a la base de datos, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_verified:   # Decision 1 of 2026-12-08: asked for through /ds-connect, verified, and the rule on every tool left
+      en: "Done. This access can only read, so I took off my rule that asked before every query; <host> itself may still ask, depending on its permission mode. Anything that could change data still asks for your approval, and I don't open password files. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto. Este acesso só lê, então tirei a minha regra que pedia licença antes de toda consulta; o próprio <host> ainda pode pedir, conforme o modo de permissão dele. O que puder mudar dado continua pedindo sua licença, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Este acceso solo lee, así que quité mi regla que pedía aprobación antes de cada consulta; el propio <host> aún puede pedirla, según su modo de permisos. Lo que pueda cambiar datos sigue pidiendo tu aprobación, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_can_lift:   # plan B of Decision 1: verified on a run nobody asked to lift; the line says where to ask
+      en: "Done. This access can only read. I'll ask for your approval before every query to the database, and I don't open password files. To stop asking before every query, see the rules or undo: `/ds-connect`."
+      pt: "Pronto. Este acesso só lê. Vou pedir sua licença antes de toda consulta ao banco, e não abro arquivos de senha. Para parar de pedir a cada consulta, ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Este acceso solo lee. Te voy a pedir aprobación antes de cada consulta a la base de datos, y no abro archivos de contraseñas. Para dejar de pedirla en cada consulta, ver las reglas o deshacer: `/ds-connect`."
+    end.done_asks:   # the lift was asked for and the Edit was refused: the lock stays
+      en: "Done. This access can only read, but <host> did not let me take off the rule that asks before every query, so I keep asking. You can try again with `/ds-connect`."
+      pt: "Pronto. Este acesso só lê, mas o <host> não deixou tirar a regra que pede licença antes de toda consulta, então continuo pedindo. Dá para tentar de novo com `/ds-connect`."
+      es: "Listo. Este acceso solo lee, pero <host> no dejó quitar la regla que pide aprobación antes de cada consulta, así que sigo pidiéndola. Puedes intentarlo de nuevo con `/ds-connect`."
+    end.done_file:
+      en: "Done. Queries run only on a local copy of the file, and I don't open password files. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto. As consultas rodam só numa cópia local do arquivo, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Las consultas corren solo en una copia local del archivo, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_new_server:
+      en: "Done: queries to <prefix> now ask for your approval too. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto: as consultas a <prefix> agora também pedem sua licença. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo: las consultas a <prefix> ahora también piden tu aprobación. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_lock_updated:   # a project connected by an earlier version got the rule of the metric contracts (2026-12-03)
+      en: "Done: the lock on your connection is up to date. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto: a trava da sua conexão está atualizada. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo: el candado de tu conexión está actualizado. Para ver las reglas o deshacer: `/ds-connect`."
+    warn.role_writes:
+      en: "the role <name> can write; every write stops for your approval"
+      pt: "o papel <name> pode escrever; toda escrita para e pede sua licença"
+      es: "el rol <name> puede escribir; toda escritura se detiene y pide tu aprobación"
+    warn.bypass_rls:
+      en: "reads every row, including rows protected by RLS"
+      pt: "lê todas as linhas, inclusive as protegidas por RLS"
+      es: "lee todas las filas, incluso las protegidas por RLS"
+    warn.bypass_detected:
+      en: "Claude Code is set to skip approval prompts here, so queries may run without asking"
+      pt: "o Claude Code está configurado para pular os pedidos de licença aqui, então as consultas podem rodar sem perguntar"
+      es: "Claude Code está configurado para saltar los pedidos de aprobación aquí, así que las consultas pueden correr sin preguntar"
+    warn.not_verifiable:
+      en: "I could not check Claude Code's permission settings"
+      pt: "não consegui conferir as configurações de permissão do Claude Code"
+      es: "no pude revisar la configuración de permisos de Claude Code"
+    warn.allow_found:   # the lift was asked for and an allow of the person's would become live without the rule (independent verifier, 2026-12-09)
+      en: "I kept the approval on every query: your <host> settings have an allow rule for <server>, and without my rule it would let every query through with nobody checking. Remove it and ask again with `/ds-connect`"
+      pt: "Mantive a licença a cada consulta: as configurações do <host> têm uma regra allow sua para <server>, e sem a minha regra ela deixaria toda consulta passar sem ninguém conferir. Tire essa regra e peça de novo com `/ds-connect`"
+      es: "Mantuve la aprobación en cada consulta: la configuración de <host> tiene una regla allow tuya para <server>, y sin mi regla dejaría pasar toda consulta sin que nadie la revise. Quítala y pídelo de nuevo con `/ds-connect`"
+    stop.lock_refused:   # founder, 2026-12-04: whoever is held by the missing rule of the metric contracts reads, in one sentence, how to unlock
+      en: "To unlock: run `/ds-connect` and accept the change to `.claude/settings.local.json`, or, when <host> does not let that change through, add the line `\"Edit(.datastack/metrics/**)\"` to the `ask` list of `permissions` in that file yourself; it is the rule that makes <host> ask you before a metric definition is saved, and without it I can't go on in this project."
+      pt: "Para destravar: rode `/ds-connect` e aceite a alteração de `.claude/settings.local.json`, ou, quando o <host> não deixar essa alteração passar, acrescente você a linha `\"Edit(.datastack/metrics/**)\"` na lista `ask` de `permissions` desse arquivo; é a regra que faz o <host> pedir sua licença antes de salvar uma definição de métrica, e sem ela eu não sigo neste projeto."
+      es: "Para destrabar: ejecuta `/ds-connect` y acepta el cambio en `.claude/settings.local.json`, o, cuando <host> no deje pasar ese cambio, agrega tú la línea `\"Edit(.datastack/metrics/**)\"` en la lista `ask` de `permissions` de ese archivo; es la regla que hace que <host> te pida aprobación antes de guardar una definición de métrica, y sin ella no sigo en este proyecto."
+
+  ds_connect:   # skills/ds-connect/SKILL.md.tmpl
+    menu.see_rules:
+      en: "See the rules"
+      pt: "Ver as regras"
+      es: "Ver las reglas"
+    menu.switch:
+      en: "Switch database"
+      pt: "Trocar de banco"
+      es: "Cambiar de base de datos"
+    menu.undo:
+      en: "Undo"
+      pt: "Desfazer"
+      es: "Deshacer"
+    menu.done:
+      en: "Done"
+      pt: "Pronto"
+      es: "Listo"
+    menu.lift:   # plan B of Decision 1: offered only when the role is verified and every query still asks
+      en: "Stop asking before every query"
+      pt: "Parar de pedir licença a cada consulta"
+      es: "Dejar de pedir aprobación en cada consulta"
+    undo.done:
+      en: "Undone: <n> rules left the settings and the connection record was deleted."
+      pt: "Desfeito: <n> regras saíram das configurações e o registro da conexão foi apagado."
+      es: "Deshecho: <n> reglas salieron de la configuración y el registro de la conexión se borró."
+    next.ask:   # HQ, 2026-12-08: a first connection through /ds-connect ends by saying what comes next
+      en: "Now just ask a question about your data: type `/ds-investigate` and the question, in your own words."
+      pt: "Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras."
+      es: "Ahora solo haz una pregunta sobre tus datos: escribe `/ds-investigate` y la pregunta, con tus palabras."
+  # A host that runs no hooks (Codex, OpenCode): said once, in place of the hooks a skill declares (D102, D123).
+  hooks:
+    hooks.advisory:
+      en: "Here no automatic check runs on top of what I do: I check the rules of this work myself."
+      pt: "Neste agente, sou eu quem confere as regras deste trabalho: não há um verificador automático conferindo por cima."
+      es: "En este agente, soy yo quien comprueba las reglas de este trabajo: no hay un verificador automático que lo revise por encima."
+
+  # ds-investigate (rewritten short on 2026-12-08): the one line that closes an answer and the texts of a saved definition.
+  investigate:
+    hint.save:   # founder, 2026-12-08: one line, no question, no button; without it nobody finds out a definition can be kept
+      en: "If you want me to keep this definition for the next questions, just say \"save\"."
+      pt: "Se quiser que eu guarde essa definição para as próximas perguntas, é só dizer \"salvar\"."
+      es: "Si quieres que guarde esta definición para las próximas preguntas, basta con decir \"guardar\"."
+    saved.used:
+      en: "I used the definition of <term> this project saved on <date>: <definition>. If it changed, tell me."
+      pt: "Usei a definição de <term> que este projeto salvou em <date>: <definition>. Se ela mudou, me diga."
+      es: "Usé la definición de <term> que este proyecto guardó el <date>: <definition>. Si cambió, dímelo."
+    saved.done:
+      en: "Definition of <term> saved in <path>. The next time you ask about <term>, I start from it."
+      pt: "Definição de <term> salva em <path>. Na próxima vez que você perguntar sobre <term>, eu começo por ela."
+      es: "Definición de <term> guardada en <path>. La próxima vez que preguntes por <term>, empiezo por ella."
+    saved.label_query:   # labels inside the saved file, which the person reads on the host's approval screen
+      en: "How it is computed"
+      pt: "Como se calcula"
+      es: "Cómo se calcula"
+    saved.label_left_out:
+      en: "Left out"
+      pt: "Não entra"
+      es: "No entra"
+
+  # The root skill `datastack` (SKILL.md.tmpl at the root of the checkout): the index, for whoever asks what there is.
+  root:
+    index.title:
+      en: "What dataStack does today. Type `/datastack` followed by what you need, or call one by its name:"
+      pt: "O que o dataStack faz hoje. Digite `/datastack` seguido do que você precisa, ou chame um pelo nome:"
+      es: "Lo que dataStack hace hoy. Escribe `/datastack` seguido de lo que necesitas, o llama a uno por su nombre:"
+    index.investigate:
+      en: "`/ds-investigate`: a question about your business, or a number that looks wrong. It answers from your data with the number, the definition it used and the other readings that would change it."
+      pt: "`/ds-investigate`: uma pergunta sobre o seu negócio, ou um número que parece errado. Responde pelo seu dado com o número, a definição usada e as outras leituras que mudariam o resultado."
+      es: "`/ds-investigate`: una pregunta sobre tu negocio, o un número que parece estar mal. Responde con tus datos: el número, la definición usada y las otras lecturas que cambiarían el resultado."
+    index.connect:
+      en: "`/ds-connect`: the connection to your data: see what it locked, undo it or switch databases."
+      pt: "`/ds-connect`: a conexão com os seus dados: ver o que ela travou, desfazer ou trocar de banco."
+      es: "`/ds-connect`: la conexión con tus datos: ver qué bloqueó, deshacerla o cambiar de base de datos."
+
+  # The installer (`setup`), which is bash and carries its own copy of this one sentence; a T0 test keeps the two equal.
+  setup:
+    first.step:   # plain text for a terminal: no code span
+      en: "First step: open Claude Code in the folder of your project and type /ds-investigate followed by your question, in your own words. Example: /ds-investigate how much came in in July"
+      pt: "Primeiro passo: abra o Claude Code na pasta do seu projeto e digite /ds-investigate seguido da sua pergunta, com as suas palavras. Exemplo: /ds-investigate quanto entrou em julho"
+      es: "Primer paso: abre Claude Code en la carpeta de tu proyecto y escribe /ds-investigate seguido de tu pregunta, con tus palabras. Ejemplo: /ds-investigate cuánto entró en julio"

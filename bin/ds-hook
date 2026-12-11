@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# ds-hook: dataStack's hook for Claude Code: the refusal of a shell command that would read a file no skill
+# may read (`.env`, `.mcp.json`).
+#
+#   ds-hook reads         PreToolUse of the frontmatter of every skill of the package, any tool: it marks the session
+#                         and refuses that read
+#   ds-hook pre           PreToolUse (settings), any tool: the same refusal in a marked session, where the hook of the
+#                         frontmatter does not run (inside a subagent, after a resume)
+#   ds-hook post          PostToolUse (settings): a skill of the package loaded through the Skill tool marks the session
+#   ds-hook arm           the frontmatter of the ds-investigate of before 2026-12-08, in a session still open: as `reads`
+#   ds-hook freeze, post-failure, stop
+#                         nothing since 2026-12-08 (the reset of v0.0.1). The names stay: the settings `setup` wrote
+#                         and a session that loaded the earlier skill still call them, and a mode this script does
+#                         not know ends with status 2, which the host reads as a refusal.
+#
+# A hook is an extra layer over the host's deny and ask rules and the database's
+# own lock; it never answers "allow" and is never the only protection.
+# The host kills a hook at the timeout of its registration and then lets the
+# call through, so each one ends by itself at DS_HOOK_DEADLINE seconds.
+#
+# Registered by `setup` in the Claude Code settings, so the host runs it in every
+# session; it does something only in a session a skill of the package marked
+# (`reads`; `armed` is the marker the earlier ds-investigate left, read the same
+# way), and it leaves before reading its input when no session has a marker.
+set -u
+umask 077
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# State goes where `setup` installed this script (~/.datastack by default), never into the checkout.
+if [ -z "${DS_STATE_DIR:-}" ] && [ -f "$HERE/../install" ]; then DS_STATE_DIR="$(cd "$HERE/.." && pwd)"; fi
+# shellcheck source=bin/ds-hook-lib.sh
+. "$HERE/ds-hook-lib.sh"
+# shellcheck source=bin/ds-hook-guard.sh
+. "$HERE/ds-hook-guard.sh"
+
+MODE="${1:-}"
+
+fail_open() { # a hook that cannot work says so on stderr and lets the call through
+  printf 'ds-hook %s: %s\n' "$MODE" "$1" >&2
+  exit 0
+}
+
+# The one answer a hook of ours gives besides silence: a refusal. Never "allow". Written without the reader,
+# so a hook that denies can still deny when the reader is gone: the reason is plain text of ours, and anything from
+# the input is passed through json_text.
+json_text() { # the text with what JSON must escape escaped; control characters become spaces
+  local t="$1"
+  t="${t//\\/\\\\}"; t="${t//\"/\\\"}"
+  printf '%s' "$t" | LC_ALL=C tr '\000-\037' ' '
+}
+deny() {      # reason
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$(json_text "dataStack: $1")"
+  exit 0
+}
+
+fired() {        # session_dir
+  [ -e "$1/fired.$MODE" ] || : > "$1/fired.$MODE" 2>/dev/null
+  return 0
+}
+
+read_fields() {  # PAYLOAD FIELD... -> the global array F
+  F=()
+  local v
+  while IFS= read -r -d '' v; do F+=("$v"); done < <(printf '%s' "$1" | ds_json fields "${@:2}")
+  [ "${#F[@]}" -eq $(($# - 1)) ]
+}
+
+# The refusal of a read through the shell of what no skill may read, in the one sentence every hook that gives it says.
+refuse_shell_read() {   # command root
+  # the hooks' own state is not something a skill touches from the shell (the marker of the session lives there)
+  case "$1" in *"$DS_HOOK_STATE"*|*".datastack/hooks"*) deny "this command names the folder where the checks of dataStack keep their state, so it was not run." ;; esac
+  if ds_shell_read "$1" "$2"; then
+    case "$DS_WHY" in "could not be checked"*) deny "could not check what this command reads (awk, the program that reads it, is missing or stopped with an error), so it is refused. Put awk on PATH, or turn the hooks off with the installer's --no-hooks." ;; esac
+    deny "this command $DS_WHY, so it was not run. List the files by name (git ls-files) and open the one you need with the file tool, or search with the two exclusions: git grep -n <pattern> -- . $_DS_EXCL_ENV $_DS_EXCL_MCP"
+  fi
+  return 0
+}
+
+# The hook of the frontmatter of a skill that only reads (DS_READS_SKILLS). Only a loaded skill runs it, so reaching
+# it marks the session: from then on the PreToolUse of the settings gives the same refusal where this hook does not
+# run (inside a subagent, after a resume). A hook that denies and cannot work denies.
+do_reads() {     # payload
+  local sdir root id
+  # A call that is not a shell command only marks the session, and that much is read by text (the host writes the
+  # session id first): the hook runs on every tool, as `arm` does, so that a subagent or a resume that comes before
+  # the first shell command of the session already finds the marker.
+  case "$1" in *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*) ;; *)
+    case "$1" in '{"session_id":"'*) id="${1#\{\"session_id\":\"}" ;; '{"session_id": "'*) id="${1#\{\"session_id\": \"}" ;; *) id="" ;; esac
+    if [ -n "$id" ] && sdir="$(ds_session_dir "${id%%\"*}")"; then ds_reads_mark "$sdir" && fired "$sdir"; exit 0; fi ;;
+  esac
+  [ -n "$(ds_reader)" ] || deny "could not check what this command reads (no JSON reader: python3 or node), so it is refused. Install python3 or node, or turn the hooks off with the installer's --no-hooks."
+  read_fields "$1" session_id cwd tool_name tool_input.command || deny "could not check what this command reads (the hook's input is not the JSON the host documents), so it is refused."
+  if sdir="$(ds_session_dir "${F[0]}")"; then ds_reads_mark "$sdir" && fired "$sdir"; fi
+  [ "${F[2]}" = Bash ] || exit 0
+  root="$(ds_project_root "${F[1]}")" || root=""
+  refuse_shell_read "${F[3]}" "$root"
+  exit 0
+}
+
+# Without a JSON reader the settings hook cannot tell a marked session by reading its input; the host writes the
+# session id first, so that much is read by text. Any other shape leaves in silence: a session that never loaded
+# a skill of the package is never refused because a reader is missing. With a reader, or with none, only a shell
+# command is refused. The one exception is the hook's own deadline in the settings hook (a reader that hangs): there
+# every tool of a marked session is refused, after the wait, because by then nothing was read (it fails
+# closed).
+marked() {        # session_id
+  ds_armed "$1" reads || ds_armed "$1" armed
+}
+marked_by_text() { # payload
+  local id
+  case "$1" in '{"session_id":"'*) id="${1#\{\"session_id\":\"}" ;; '{"session_id": "'*) id="${1#\{\"session_id\": \"}" ;; *) return 1 ;; esac
+  marked "${id%%\"*}" || return 1
+  case "$1" in *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*) return 0 ;; esac
+  return 1
+}
+
+do_pre() {       # payload: the PreToolUse of the settings, in a session that may be marked
+  local sdir root
+  if [ -z "$(ds_reader)" ]; then
+    marked_by_text "$1" || exit 0
+    deny "could not check what this command reads (no JSON reader: python3 or node), so it is refused. Install python3 or node, or turn the hooks off with the installer's --no-hooks."
+  fi
+  read_fields "$1" session_id cwd tool_name transcript_path prompt_id tool_input.command || {
+    marked_by_text "$1" || exit 0
+    deny "could not check what this command reads (the hook's input is not the JSON the host documents), so it is refused."; }
+  sdir="$(ds_session_dir "${F[0]}")" || exit 0
+  marked "${F[0]}" && [ "${F[2]}" = Bash ] || exit 0
+  touch "$sdir" 2>/dev/null          # a session in use is never the one the 7-day cleanup removes
+  fired "$sdir"
+  root="$(ds_project_root "${F[1]}")" || root=""
+  refuse_shell_read "${F[5]}" "$root"
+  exit 0
+}
+
+# A skill of the package loaded through the Skill tool, inside a subagent too, where the hook of its frontmatter does
+# not run: the session is marked. This hook denies nothing: whatever happened, the call goes through.
+do_post() {      # payload
+  local sdir
+  [ -n "$(ds_reader)" ] || fail_open "no JSON reader (python3 or node): the load of a skill is not seen"
+  read_fields "$1" session_id tool_name tool_input.skill || fail_open "the input is not the JSON the host documents"
+  [ "${F[1]}" = Skill ] || exit 0
+  sdir="$(ds_session_dir "${F[0]}")" || exit 0
+  local name
+  for name in $DS_READS_SKILLS; do      # one name at a time: a text with a space in it is never two names of the list
+    if [ "$name" = "${F[2]}" ]; then ds_reads_mark "$sdir"; break; fi
+  done
+  exit 0
+}
+
+# What the work of a hook that denies left as its status: 0 when it ran to its end (every path of do_reads and do_pre
+# ends in `exit 0`, a refusal included), 124 at the hook's own deadline, anything else when it broke before it could
+# answer (killed, or stopped by an error of the shell). Until 2026-12-10 only 124 was looked at, and work that died
+# without a word let the command through. Broken, nothing was read: a shell command is refused, which is all this
+# hook ever refuses; another tool goes on, as it does when the work ran to its end. In the settings hook the work only
+# starts when the input names a marked session (ds_maybe_armed), and that is all that is asked here: by then nothing
+# can be read with more care.
+broke() {         # status payload
+  [ "$1" -ne 0 ] && [ "$1" -ne 124 ] || return 0
+  case "$2" in *'"tool_name":"Bash"'*|*'"tool_name": "Bash"'*) ;; *) return 0 ;; esac
+  # a trace, as the deadline leaves one: the status says what stopped the work (above 128, a signal; 1, an error of the shell)
+  mkdir -p "$DS_HOOK_STATE" 2>/dev/null && printf '%s %s ended with status %s before it answered\n' "$(ds_now)" "$MODE" "$1" >> "$DS_HOOK_STATE/errors" 2>/dev/null
+  printf 'ds-hook %s: the check ended with status %s before it answered\n' "$MODE" "$1" >&2
+  deny "could not check what this command reads (the check stopped before it could answer, status $1), so it is refused. Send it again. If it is refused again, tell the person: the check is broken on this machine, and they can turn the hooks off with the installer's --no-hooks."
+}
+
+case "$MODE" in
+  reads|arm)
+    # A hook that denies and breaks denies: no reader, a bad input, the hook's own deadline and work that died all
+    # refuse the command. Only the host killing the hook at the registration timeout lets it through.
+    payload="$(cat)"
+    ds_with_deadline "$MODE" do_reads "$payload"; rc=$?
+    [ "$rc" -ne 124 ] || deny "could not check in time what this command reads, so it is refused. Send it again."
+    broke "$rc" "$payload"
+    exit 0 ;;
+  pre)
+    ds_any_armed reads || ds_any_armed || exit 0
+    payload="$(cat)"
+    ds_maybe_armed "$payload" reads || ds_maybe_armed "$payload" || exit 0
+    ds_with_deadline "$MODE" do_pre "$payload"; rc=$?
+    [ "$rc" -ne 124 ] || deny "could not check in time what this command reads, so it is refused. Send it again."
+    broke "$rc" "$payload"
+    exit 0 ;;
+  post)
+    payload="$(cat)"
+    case "$payload" in *'"tool_name":"Skill"'*|*'"tool_name": "Skill"'*) ;; *) exit 0 ;; esac
+    ds_with_deadline "$MODE" do_post "$payload"
+    exit 0 ;;
+  freeze|post-failure|stop)
+    exit 0 ;;
+  *)
+    printf 'usage: ds-hook reads|pre|post (and arm|freeze|post-failure|stop, kept for sessions and settings of before 2026-12-08)\n' >&2
+    exit 2 ;;
+esac

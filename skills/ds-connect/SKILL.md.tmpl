@@ -1,0 +1,64 @@
+---
+name: ds-connect
+description: >-
+  Use when someone wants to connect dataStack to their data, switch databases, or see or undo what the connection
+  locked: "conecta no meu banco", "troca de banco", "o que o datastack travou no meu projeto", "desfaz as regras do datastack",
+  "connect my database", "reconfigure the connection", "switch database", "connection status". Finds how the agent
+  reaches the data (MCP server, psql, DuckDB or a file), sets host rules so every query and every write asks first,
+  verifies the route, takes its own rule on every query off only when the database shows the access is read-only
+  and the person asks for it, and shows one status line. Reads names, never secrets; never reads .env. Every ds- skill runs the same connect section
+  on first use.
+license: MIT
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: 'test -x "$HOME/.datastack/bin/ds-hook" || exit 0; exec bash "$HOME/.datastack/bin/ds-hook" reads'
+          timeout: 25
+ds_uses_eyes: true
+---
+
+<!-- ds:nucleus -->
+
+# ds-connect
+
+You are the power tool for the connection: see its rules, undo them, reconfigure or switch databases. The first connection happens inside whatever skill the person opens first, through the same `connect` section you use (`references/connect.md`); without a registry you run that section (first use).
+
+## Step 0: version check
+
+Run the version check exactly as the core says, once, before anything else. Its output never goes to the screen unless it offers an upgrade.
+
+<!-- ds:connect -->
+
+## Step 1: what the person wants
+
+A request to undo goes straight to **Undo** below, before the connection check: Undo needs only a registry with `added`, verified or not (a run whose verification failed or was refused leaves one). Otherwise:
+
+- **Not registered:** the connection check above already ran the section, as a first run. It ended in a stop: stop with it. It ended `DONE` or `DONE_WITH_CONCERNS`: the person is connected. Stop with that stop code, and after it write one more line, the last of the turn, `next.ask` (HQ, 2026-12-08: someone who just connected is told what to do next; here, and only here, the stop code is not the last line). When they wrote a question about their business besides the request to connect, load `ds-investigate` instead with the Skill tool (on a host without that tool, the way that host loads a skill) in this same turn, passing only that question in their words; from there the rules of that skill are the ones that hold. No question of your own and never a command for the person to type.
+- **A data server without a lock, or a lock of an earlier version:** the check ran the section's short run; stop with the stop code it ended with.
+- **Registered:** after the status line, one question: `menu.see_rules` · `menu.switch` · `menu.undo` · `menu.done` (D91). When the route is an MCP server on Postgres, the mode is `verified-read-only`, the registry has no warning `bypass-detected` or `not-verifiable`, its `added.already_present` does not list that server's `mcp__<prefix>__*`, and the check found that server under `mcp__<prefix>__*`, not under its mark, and named by no entry under `"allow"`, `menu.lift` comes first and `menu.done` is left out (the host's own way out of a question ends it). A request in the person's own words takes its path directly; "server <prefix> is not data" removes its `mcp__<prefix>__*` rule from `.claude/settings.local.json` (after the host guide's secret count on that file, as in Undo; kept when it is in `added.already_present`) and moves it to `mcp.declined` in the registry.
+
+**See the rules.** A short list in the person's language, from the registry and `.datastack/local/proposed-host/claude-code.json`, with no JSON and no rule syntax:
+- what the agent no longer does in this project: read `.env` files, `.mcp.json`, the host's own MCP configuration or password files; run `claude mcp`; edit the dataStack skills;
+- what asks for approval first: every query to the database (name the route: the server, or `psql`), or, for a server whose lock is its mark (the check above), only its tools that can change data (the alias's `tools.write`): dataStack's rule no longer asks on its queries, because the database showed that this access only reads and the person asked for that; `git push`, `supabase db push`, `sh -c`/`bash -c`/`zsh -c`, a DuckDB import, writes under `.datastack/local/`;
+- when the registry has a `params.project_id` chosen from a list, that the list call sent the provider the names of every project of the account;
+- one line naming the host guide of this skill (`references/hosts/claude-code.md`) for whoever wants the full text and the honest labels.
+Then stop with `DONE`.
+
+**Undo.** Remove exactly what the connect section added, from the registry's `added`, and nothing else:
+1. First the host guide's secret count on `.claude/settings.local.json`; `secrets` or `non-text` above 0, or no `secrets` line although the file exists, is `NEEDS_CONTEXT` (`#ds-connect-settings-has-secret`), nothing removed and the file never read; the stop shows only the line numbers (host guide), never the content. Then one Edit of `.claude/settings.local.json` removing every entry of the fragment in `added.settings_from`, each only from the list (`deny`, `ask` or `allow`) the fragment has it in, and, for every server in `mcp.locked`, its `ask` rule `mcp__<prefix>__*`, its mark `mcp__<prefix>__datastack_verified_read_only` and the `mcp__<prefix>__<tool>` of each tool in the alias's `tools.write` (the last two are there only where the approval on every query was lifted), except those in `added.already_present`. Every other entry of the file stays, the same text in another list included (an `allow` of yours beside a fragment `ask`). Blocked or refused by the host: `NEEDS_CONTEXT` (`#ds-connect-undo-blocked`) with the entries for the person to remove, nothing else removed.
+2. `rm` of exactly the paths in `added.files` that are `.datastack/local/connections.md`, `.datastack/local/proposed-host/claude-code.json` or a `.duckdb` file directly under `.datastack/local/` (no `/` and no `..` after `.datastack/local/`); any other path is not removed and goes in the line below. `.datastack/.gitignore` only when `added.gitignore` is `created` and `find .datastack -type f ! -path .datastack/.gitignore` prints nothing (it keeps case evidence and what is left under `local/` out of git, D2).
+3. One line with what left, `undo.done` (adapt it when something else left or stayed), then `DONE`. An `allow` on `psql` removed by the connect section is not put back.
+
+**Switch database.** Run `references/connect.md` as a reconfigure run; stop with the stop code it ended with.
+
+**Stop asking before every query** (`menu.lift`, or the same request in the person's words). Run `references/connect.md` as a reconfigure run: it locks, verifies the access again and lifts the approval only if the database still shows that it only reads. This request is what Step 7 of the section means by "the person asked for it"; nothing else is. Stop with the stop code it ended with.
+
+**Done.** Stop with `DONE`.
+
+<!-- ds:screen ds_connect -->
+
+A registry with a `schema` major other than `datastack.connections/1` is `BLOCKED` (`docs/troubleshooting.md#ds-connect-registry-unknown-schema`).
+
+<!-- ds:checklist -->

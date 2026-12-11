@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fex-leocadio/datastack/src/schemas/decisions.schema.json",
+  "title": "datastack.case/1: one entry of decisions.md (parsed by tools/caselib.py)",
+  "description": "Append-only audit trail (D18 adj. 3). `approved` requires the person's literal words. An irreversible approval is single-use (D31); the restore never reuses it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["n", "state", "date", "skill", "write_class", "what"],
+  "properties": {
+    "n": {"type": "integer", "minimum": 1},
+    "state": {"type": "string", "enum": ["proposed", "approved", "rejected", "superseded", "expired"]},
+    "date": {"type": "string", "format": "date"},
+    "skill": {"type": "string", "pattern": "^ds-[a-z]+(-[a-z]+)*$"},
+    "write_class": {"type": "integer", "enum": [1, 2, 3]},
+    "what": {"type": "string", "minLength": 1},
+    "approved_by": {"type": ["string", "null"]},
+    "quote": {"type": ["string", "null"], "description": "The person's literal reply. Required when state is approved."},
+    "session_id": {"type": ["string", "null"], "description": "Audit only; never a security concept (D31)."},
+    "valid_for": {"type": ["string", "null"], "description": "What the approval covers: the id of the proposal approved by click (D86), or the hash of the command, patch or plan."},
+    "evidence": {"type": "array", "items": {"type": "string"}}
+  },
+  "if": {"properties": {"state": {"const": "approved"}}},
+  "then": {"required": ["approved_by", "quote", "valid_for"], "properties": {"quote": {"type": "string", "minLength": 1}, "approved_by": {"type": "string", "minLength": 1}, "valid_for": {"type": "string", "minLength": 1}}}
+}

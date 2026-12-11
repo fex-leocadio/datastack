@@ -1,0 +1,544 @@
+#!/usr/bin/env bash
+# dataStack setup: link every skill into the hosts' skill directories.
+#
+# Runs from anywhere (no cd needed): the install line is
+#   git clone --single-branch --branch stable --depth 1 <repo> ~/.claude/skills/datastack && ~/.claude/skills/datastack/setup
+#
+# What it does (D16, D46, D49, D55; foundation adjustments A6, A8):
+#   ~/.claude/skills/<skill>            directory symlink into skills/<skill> of
+#                                       this checkout (the layout the Claude Code
+#                                       docs describe for a skill entry)
+#   ~/.agents/skills/<skill>            the same link, or skills-agents/<skill> for a skill with hooks (OpenCode and Codex read this
+#                                       root; Codex follows a symlinked directory, A6)
+#   ~/.claude/skills/datastack          the root skill (D44): this checkout itself when it was cloned there (the
+#                                       install line above); a link to it when it lives elsewhere
+#   ~/.datastack/install                path of this checkout (data for the scripts)
+#   ~/.datastack/bin/ds-update-check    the version check every skill calls
+#   ~/.datastack/bin/ds-hook            the hooks, and their registration in the
+#                                       Claude Code user settings (D123; --no-hooks)
+# On Windows without Developer Mode (Git Bash, MSYS2) symlinks are not available,
+# so everything above is a real copy; rerun ./setup after every git pull.
+#
+# --status is read-only and local: no network, no database, no secret in the
+# output (D49). It exits 1 only when something is broken.
+#
+# Mechanism mirrors gstack's setup (symlink-or-copy helper, ownership marker,
+# real top-level directory per skill, read-only --status); text is our own.
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: setup [--status] [--channel stable|main] [--copy] [--no-hooks | --hooks]
+             [--claude-dir DIR] [--agents-dir DIR] [--state-dir DIR] [--claude-settings FILE]
+
+  (no flag)        install or refresh the skill links for this checkout
+  --status         print one line per local check; exit 1 only on fail
+  --channel NAME   switch this checkout to the stable or main branch (contributors use main)
+  --copy           copy files instead of linking (what Windows without Developer Mode does)
+  --no-hooks       remove dataStack's hooks from the Claude Code settings and keep them off on later runs
+  --hooks          turn them on again (the default: on, where awk and python3 or node are on PATH)
+  --claude-dir     Claude Code skills directory   (default ~/.claude/skills)
+  --agents-dir     Agent Skills directory          (default ~/.agents/skills)
+  --state-dir      dataStack state directory       (default ~/.datastack)
+  --claude-settings  Claude Code user settings file  (default: settings.json beside the skills directory)
+USAGE
+}
+
+# ---------------------------------------------------------------------------
+# Resolve this checkout, following symlinks (bash 3.2 compatible, no readlink -f).
+# ---------------------------------------------------------------------------
+_self="${BASH_SOURCE[0]}"
+while [ -L "$_self" ]; do
+  _dir="$(cd -P "$(dirname "$_self")" && pwd)"
+  _self="$(readlink "$_self")"
+  case "$_self" in /*) ;; *) _self="$_dir/$_self" ;; esac
+done
+DS_DIR="$(cd -P "$(dirname "$_self")" && pwd)"
+
+MODE=install
+CHANNEL=""
+COPY_MODE=0
+CLAUDE_SKILLS="${HOME:-}/.claude/skills"
+AGENTS_SKILLS="${HOME:-}/.agents/skills"
+STATE_DIR="${HOME:-}/.datastack"
+CLAUDE_SETTINGS=""
+HOOKS_FLAG=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --status) MODE=status ;;
+    --channel) shift; CHANNEL="${1:-}"; [ -n "$CHANNEL" ] || { echo "setup: --channel needs stable or main" >&2; exit 2; } ;;
+    --copy) COPY_MODE=1 ;;
+    --claude-dir) shift; CLAUDE_SKILLS="${1:?--claude-dir needs a path}" ;;
+    --agents-dir) shift; AGENTS_SKILLS="${1:?--agents-dir needs a path}" ;;
+    --state-dir) shift; STATE_DIR="${1:?--state-dir needs a path}" ;;
+    --claude-settings) shift; CLAUDE_SETTINGS="${1:?--claude-settings needs a path}" ;;
+    --no-hooks) HOOKS_FLAG=off ;;
+    --hooks) HOOKS_FLAG=on ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "setup: unknown argument $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  MINGW*|MSYS*|CYGWIN*|Windows_NT) IS_WINDOWS=1; COPY_MODE=1 ;;
+  *) IS_WINDOWS=0 ;;
+esac
+
+MARKER=".datastack-owned"
+ROOT_SKILL="datastack"       # D44: the name of the repo, of the clone and of the root skill
+[ -n "$CLAUDE_SETTINGS" ] || CLAUDE_SETTINGS="$(dirname "$CLAUDE_SKILLS")/settings.json"
+# The state directory becomes part of a command the host runs on every tool call (the hooks' registration), inside
+# double quotes: it is made absolute (the host runs the command from the session's folder, not from here), and a
+# path that could end the quote or start an expansion is refused outright.
+case "$STATE_DIR" in /*) ;; *) STATE_DIR="$(pwd)/$STATE_DIR" ;; esac
+case "$STATE_DIR" in *'"'*|*'$'*|*'`'*|*'\'*|*$'\n'*)
+  echo "setup: --state-dir (or HOME) holds a quote, a dollar sign, a backtick, a backslash or a line break; choose a plain path" >&2; exit 2 ;;
+esac
+HOOKS_REGISTERED=""          # set by install_hooks: on | off; empty means "not decided in this run" (--status)
+VERSION="$(tr -d '[:space:]' < "$DS_DIR/VERSION" 2>/dev/null || echo unknown)"
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+_git() { git -C "$DS_DIR" "$@" 2>/dev/null; }
+
+current_branch() { _git rev-parse --abbrev-ref HEAD || echo unknown; }
+current_head() { _git rev-parse --short=7 HEAD || echo unknown; }
+
+# Every link in this script goes through this helper (copy on Windows or --copy).
+link_or_copy() {
+  local src="$1" dst="$2" staged
+  if [ "$COPY_MODE" -eq 1 ]; then
+    staged="$dst.ds-new.$$"
+    rm -rf "$staged"
+    if [ -d "$src" ]; then cp -R "$src" "$staged"; else cp "$src" "$staged"; fi
+    rm -rf "$dst"
+    mv "$staged" "$dst"
+  else
+    if [ -L "$dst" ] || [ -f "$dst" ]; then rm -f "$dst"; elif [ -d "$dst" ]; then rm -rf "$dst"; fi
+    ln -s "$src" "$dst"
+  fi
+}
+
+# Does $1 belong to this checkout? A symlink resolving into skills/ or bin/ of
+# DS_DIR (never DS_DIR itself: the person's own link to the checkout, such as
+# ~/.claude/skills/datastack, is not a skill entry we may remove), or a copy
+# carrying our marker. Anything else is the person's and is never touched.
+_resolves_into_ds() {
+  local target="$1" resolved
+  [ -L "$target" ] || return 1
+  resolved="$(readlink "$target")"
+  case "$resolved" in /*) ;; *) resolved="$(dirname "$target")/$resolved" ;; esac
+  # A link whose target left the checkout (a skill that dropped its hooks loses skills-agents/<name>) cannot be
+  # resolved; it is still ours when its text points straight into the checkout.
+  # A text that climbs with `.` or `..` is never ours by its text, and one that ends in them or in a slash names
+  # a directory above an entry (the checkout itself, or skills/), which is not an entry we may remove.
+  case "$resolved" in */.|*/..|*/) return 1 ;; esac
+  case "$resolved" in *"/../"*|*"/./"*) ;; "$DS_DIR"/skills/*|"$DS_DIR"/skills-agents/*|"$DS_DIR"/bin/*) return 0 ;; esac
+  local dir
+  dir="$(cd -P "$(dirname "$resolved")" 2>/dev/null && pwd)" || return 1
+  resolved="$dir/$(basename "$resolved")"
+  case "$resolved" in "$DS_DIR"/skills/*|"$DS_DIR"/skills-agents/*|"$DS_DIR"/bin/*) return 0 ;; *) return 1 ;; esac
+}
+
+owned_by_us() {
+  local entry="$1"
+  [ -e "$entry" ] || [ -L "$entry" ] || return 1
+  if [ -L "$entry" ]; then _resolves_into_ds "$entry"; return $?; fi
+  if [ -d "$entry" ] && [ -f "$entry/$MARKER" ]; then return 0; fi
+  if [ -d "$entry" ] && [ -L "$entry/SKILL.md" ] && _resolves_into_ds "$entry/SKILL.md"; then return 0; fi   # pre-A6 layout
+  return 1
+}
+
+# Skills are the generated skills/<name>/SKILL.md files of this checkout. The
+# root skill carries the checkout's own name (D44: ~/.claude/skills/datastack is
+# the clone and the root skill at once, as gstack does); it is served by the
+# SKILL.md at the checkout root, never linked as a nested entry.
+skill_names() {
+  local f name
+  for f in "$DS_DIR"/skills/*/SKILL.md; do
+    [ -f "$f" ] || continue
+    name="$(basename "$(dirname "$f")")"
+    [ "$name" = "$(basename "$DS_DIR")" ] && continue
+    printf '%s\n' "$name"
+  done
+}
+
+# version compare: returns 0 when $1 >= $2 (dotted numbers)
+version_ge() {
+  local a b i x y
+  IFS=. read -r -a a <<< "${1#v}"
+  IFS=. read -r -a b <<< "${2#v}"
+  for i in 0 1 2; do
+    x="${a[$i]:-0}"; y="${b[$i]:-0}"
+    x="${x%%[^0-9]*}"; y="${y%%[^0-9]*}"
+    if [ "${x:-0}" -gt "${y:-0}" ]; then return 0; fi
+    if [ "${x:-0}" -lt "${y:-0}" ]; then return 1; fi
+  done
+  return 0
+}
+
+duckdb_min_version() {
+  sed -n 's/^[[:space:]]*min_cli_version:[[:space:]]*"\{0,1\}\([0-9.]*\)"\{0,1\}.*/\1/p' "$DS_DIR/src/gates/cases.yaml" | head -1
+}
+
+# ---------------------------------------------------------------------------
+# --channel
+# ---------------------------------------------------------------------------
+switch_channel() {
+  case "$CHANNEL" in stable|main) ;; *) echo "setup: --channel must be stable or main" >&2; exit 2 ;; esac
+  if ! _git remote get-url origin >/dev/null; then
+    echo "channel: this checkout has no origin; staying on branch $(current_branch)"
+    return 0
+  fi
+  if [ "$(current_branch)" = "$CHANNEL" ]; then
+    echo "channel: already on $CHANNEL"
+    return 0
+  fi
+  git -C "$DS_DIR" remote set-branches --add origin "$CHANNEL"
+  git -C "$DS_DIR" fetch --depth 1 origin "+refs/heads/$CHANNEL:refs/remotes/origin/$CHANNEL"
+  git -C "$DS_DIR" checkout -B "$CHANNEL" --track "origin/$CHANNEL"
+  echo "channel: now on $CHANNEL (upgrade with: git -C $DS_DIR pull --ff-only && $DS_DIR/setup)"
+}
+
+# ---------------------------------------------------------------------------
+# install
+# ---------------------------------------------------------------------------
+# One top-level entry per skill (D16): a directory symlink into skills/<name>
+# of this checkout, the layout the Claude Code docs describe ("a <skill-name>
+# entry ... can be a symlink to a directory elsewhere on disk") and the one
+# Codex follows (A6). In copy mode it is a real directory with our marker.
+# A skill that declares hooks has a second rendering, skills-agents/<name>, for
+# the hosts that run no hooks (D123): the Agent Skills root links that one, so
+# Codex and OpenCode read the safety sentence instead of a `hooks` key.
+# Hooks (D102, D123): Claude Code runs them; they need a JSON reader (python3 or node), awk and bash. Where they cannot
+# run, or the person turned them off, Claude Code reads the same rendering as the hosts without hooks: the skill
+# says its checks are instructions there, instead of promising a block that is not registered.
+hooks_state() { # prints on | off:<reason>
+  if [ -f "$STATE_DIR/hooks-off" ]; then printf 'off:turned off with --no-hooks'; return; fi
+  if [ ! -f "$DS_DIR/bin/ds-hook-lib.sh" ]; then printf 'off:this checkout has no hooks'; return; fi
+  if [ "$IS_WINDOWS" -eq 1 ]; then printf 'off:not registered on Windows in this version (the host would need Git Bash on PATH to run them; untested)'; return; fi
+  if ! (. "$DS_DIR/bin/ds-hook-lib.sh"; ds_reader >/dev/null); then printf 'off:no JSON reader on PATH (python3 or node)'; return; fi
+  # awk must run the hook's own reader, not only start: the hook refuses every shell command of a marked session when
+  # the reader gives no answer. One command it must refuse and one it must let through.
+  if ! ( . "$DS_DIR/bin/ds-hook-lib.sh"; . "$DS_DIR/bin/ds-hook-guard.sh"
+         ds_shell_read 'cat .env' '' && [ "$DS_WHY" = "reads a file a skill must never read" ] && ! ds_shell_read 'ls' '' ) >/dev/null 2>&1; then
+    printf 'off:no working awk on PATH (the hook reads a command with it)'; return; fi
+  printf 'on'
+}
+
+# Are the hooks really in the settings? In an install, what install_hooks just did; in --status, what the file holds.
+hooks_registered() {
+  case "$HOOKS_REGISTERED" in on) return 0 ;; off) return 1 ;; esac
+  [ "$(hooks_state)" = on ] && [ -f "$CLAUDE_SETTINGS" ] && grep -Fq "exec bash \\\"$STATE_DIR/bin/ds-hook\\\" " "$CLAUDE_SETTINGS" 2>/dev/null
+}
+
+skill_source() { # root name -> the tree that root reads
+  local agents="$DS_DIR/skills-agents/$2"
+  if [ -f "$agents/SKILL.md" ] && { [ "$1" = "$AGENTS_SKILLS" ] || ! hooks_registered; }; then printf '%s' "$agents"; else printf '%s' "$DS_DIR/skills/$2"; fi
+}
+
+install_skill_entry() {
+  local root="$1" name="$2"
+  local dst="$root/$name" src
+  src="$(skill_source "$root" "$name")"
+  if { [ -e "$dst" ] || [ -L "$dst" ]; } && ! owned_by_us "$dst"; then
+    echo "  skip  $dst exists and is not ours (remove it or rename the skill)" >&2
+    return 1
+  fi
+  if [ -d "$dst" ] && [ ! -L "$dst" ]; then rm -rf "$dst"; fi   # old copy or pre-A6 layout
+  link_or_copy "$src" "$dst"
+  if [ "$COPY_MODE" -eq 1 ]; then printf '%s\n' "$DS_DIR" > "$dst/$MARKER"; fi
+  echo "  ok    $dst"
+}
+
+# Is this entry of a skills root one remove_stale takes away? Ours, and of a skill this checkout no longer has.
+stale_entry() { # root entry
+  local root="$1" entry="$2" name
+  [ -e "$entry" ] || [ -L "$entry" ] || return 1
+  name="$(basename "$entry")"
+  [ -f "$DS_DIR/skills/$name/SKILL.md" ] && return 1
+  # The root entry is install_root_entry's. In a checkout with no root skill it is removed only when it is this
+  # checkout's own copy: a copy that carries another checkout's marker belongs to that one.
+  if [ "$name" = "$ROOT_SKILL" ] && [ "$root" = "$CLAUDE_SKILLS" ]; then
+    [ -f "$DS_DIR/SKILL.md" ] && return 1
+    root_entry_is_our_copy "$entry" || return 1
+  fi
+  owned_by_us "$entry"
+}
+
+remove_stale() {
+  local root="$1"
+  local entry
+  [ -d "$root" ] || return 0
+  for entry in "$root"/*; do
+    stale_entry "$root" "$entry" || continue
+    rm -rf "$entry"
+    echo "  gone  $entry (skill no longer in this checkout)"
+  done
+}
+
+# The root skill (D44, D120): the SKILL.md at the root of this checkout, served to Claude Code under the name
+# `datastack`. The install line clones the checkout to <skills>/datastack, so there it is already in place. A checkout
+# that lives elsewhere (a contributor's) gets a link to itself there, as gstack's setup does for its own root
+# (`_link_or_copy "$SOURCE_GSTACK_DIR" "$CLAUDE_GSTACK_LINK"`, setup:4604 at 3acc02fe); a copy install gets a
+# directory with that one file and our marker. Whatever else sits at that path is the person's: left alone, reported.
+# Only Claude Code: the Agent Skills root is not given the checkout (a host that walks it would find every skill twice).
+# With the link in place the fragment's deny `Edit(~/.claude/skills/datastack/**)` (D63) covers this whole checkout by
+# its real path too, from every connected project, as in the documented install: a contributor edits the checkout from
+# a session opened in the checkout itself, whose settings do not carry that rule.
+root_entry_is_this_checkout() { # entry
+  [ "$(cd -P "$1" 2>/dev/null && pwd)" = "$DS_DIR" ]
+}
+
+# Our own copy of an earlier run: a real directory, never a link, whose marker file names THIS checkout. The only thing
+# install_root_entry ever removes, and the only copy `--status` calls ok.
+root_entry_is_our_copy() { # entry
+  [ ! -L "$1" ] && [ -d "$1" ] && [ -f "$1/$MARKER" ] && [ ! -L "$1/$MARKER" ] && [ "$(cat "$1/$MARKER" 2>/dev/null)" = "$DS_DIR" ]
+}
+
+install_root_entry() {
+  local dst="$CLAUDE_SKILLS/$ROOT_SKILL"
+  [ -f "$DS_DIR/SKILL.md" ] || return 0
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    if root_entry_is_this_checkout "$dst"; then echo "  ok    $dst"; return 0; fi
+    if ! root_entry_is_our_copy "$dst"; then
+      echo "  skip  $dst exists and is not this checkout (remove it, or run the setup of the checkout it belongs to)" >&2
+      return 1
+    fi
+    rm -rf "$dst"                                # our own copy of an earlier run: refreshed below
+  fi
+  if [ "$COPY_MODE" -eq 1 ]; then
+    mkdir -p "$dst" && cp "$DS_DIR/SKILL.md" "$dst/SKILL.md" && printf '%s\n' "$DS_DIR" > "$dst/$MARKER" \
+      || { echo "  fail  $dst (could not write the root skill there)" >&2; return 1; }
+  else
+    ln -s "$DS_DIR" "$dst" || { echo "  fail  $dst (could not link the root skill there)" >&2; return 1; }
+  fi
+  echo "  ok    $dst"
+}
+
+# The first step, once (A1): one sentence saying what to ask and how, the last line of the first install that worked.
+# gstack prints its "First move" block the same way, once, behind a marker file (setup:5018-5031 at 3acc02fe). It names
+# the first door (D77) and not a request in plain words: whether a plain request loads a skill is not measured.
+# The three sentences are the entry `first.step` of src/core/screen.yaml (a T0 test keeps them equal); the language is
+# the shell's (LC_ALL, then LC_MESSAGES, then LANG), the only sign of language an installer has.
+first_step() {
+  local lang="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  [ ! -e "$STATE_DIR/first-step-shown" ] || return 0
+  echo ""
+  case "$lang" in
+    pt*) echo "Primeiro passo: abra o Claude Code na pasta do seu projeto e digite /ds-investigate seguido da sua pergunta, com as suas palavras. Exemplo: /ds-investigate quanto entrou em julho" ;;
+    es*) echo "Primer paso: abre Claude Code en la carpeta de tu proyecto y escribe /ds-investigate seguido de tu pregunta, con tus palabras. Ejemplo: /ds-investigate cuánto entró en julio" ;;
+    *)   echo "First step: open Claude Code in the folder of your project and type /ds-investigate followed by your question, in your own words. Example: /ds-investigate how much came in in July" ;;
+  esac
+  : > "$STATE_DIR/first-step-shown" 2>/dev/null || true
+}
+
+install_state() {
+  mkdir -p "$STATE_DIR/bin"
+  printf '%s\n' "$DS_DIR" > "$STATE_DIR/install"
+  link_or_copy "$DS_DIR/bin/ds-update-check" "$STATE_DIR/bin/ds-update-check"
+  chmod +x "$STATE_DIR/bin/ds-update-check" 2>/dev/null || true
+  echo "  ok    $STATE_DIR/bin/ds-update-check"
+}
+
+# Register (or remove) the hooks in the Claude Code user settings. Only entries whose command runs our own
+# ds-hook are ours; every other key and every other hook of the file stays as it is. The file is rewritten only
+# when its content changes, through a temporary file, with one backup of the first version we ever touched.
+install_hooks() {
+  local state switch new rc mode
+  HOOKS_REGISTERED=off
+  state="$(hooks_state)"
+  [ -f "$DS_DIR/bin/ds-hook-lib.sh" ] || { echo "  --    hooks: this checkout has none"; return 0; }
+  mkdir -p "$STATE_DIR/bin"
+  link_or_copy "$DS_DIR/bin/ds-hook" "$STATE_DIR/bin/ds-hook"
+  link_or_copy "$DS_DIR/bin/ds-hook-lib.sh" "$STATE_DIR/bin/ds-hook-lib.sh"
+  link_or_copy "$DS_DIR/bin/ds-hook-guard.sh" "$STATE_DIR/bin/ds-hook-guard.sh"
+  chmod +x "$STATE_DIR/bin/ds-hook" 2>/dev/null || true
+  if [ "$state" = on ]; then switch=on; else switch=off; fi
+  # shellcheck source=bin/ds-hook-lib.sh
+  . "$DS_DIR/bin/ds-hook-lib.sh"
+  if ! ds_reader >/dev/null; then
+    echo "  off   hooks: ${state#off:}. The skills say their checks are instructions on this machine; $CLAUDE_SETTINGS was not read or changed."
+    return 0
+  fi
+  if [ "$switch" = off ] && [ ! -e "$CLAUDE_SETTINGS" ]; then
+    echo "  off   hooks: ${state#off:}"
+    return 0
+  fi
+  if [ -e "$CLAUDE_SETTINGS" ] && { [ ! -f "$CLAUDE_SETTINGS" ] || [ ! -w "$CLAUDE_SETTINGS" ]; }; then
+    echo "  skip  hooks: $CLAUDE_SETTINGS is not a file this user can write; it was left as it is" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
+  new="$CLAUDE_SETTINGS.ds-new.$$"
+  # The settings can hold tokens: the new file is never readable by others, and takes the mode of the one it replaces.
+  # shellcheck disable=SC2086
+  if ( umask 077; ds_json settings-hooks "$CLAUDE_SETTINGS" "$switch" "$DS_HOOK_TIMEOUT" "$STATE_DIR/bin/ds-hook" $DS_HOOK_EVENTS > "$new" ); then rc=0; else rc=$?; fi
+  if [ "$rc" -eq 10 ]; then
+    rm -f "$new"                              # nothing to change: the file is not rewritten, not even reformatted
+  elif [ "$rc" -ne 0 ]; then
+    rm -f "$new"
+    echo "  skip  hooks: $CLAUDE_SETTINGS is not a JSON object the hooks can be added to; it was left as it is (fix the file, then $DS_DIR/setup)" >&2
+    return 1
+  else
+    if [ -e "$CLAUDE_SETTINGS" ]; then
+      [ -e "$CLAUDE_SETTINGS.ds-backup" ] || cp -p "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS.ds-backup"
+      # GNU first: there `stat -f` means the filesystem and prints several lines; BSD and macOS have no `-c`.
+      mode="$(stat -c '%a' "$CLAUDE_SETTINGS" 2>/dev/null)" || mode="$(stat -f '%Lp' "$CLAUDE_SETTINGS" 2>/dev/null)" || mode=""
+      case "$mode" in [0-7][0-7][0-7]|[0-7][0-7][0-7][0-7]) chmod "$mode" "$new" ;; esac
+    fi
+    if [ -L "$CLAUDE_SETTINGS" ]; then cat "$new" > "$CLAUDE_SETTINGS" && rm -f "$new"; else mv "$new" "$CLAUDE_SETTINGS"; fi
+  fi
+  if [ "$switch" = on ]; then
+    HOOKS_REGISTERED=on
+    echo "  ok    hooks: registered in $CLAUDE_SETTINGS (they act only in a session that loaded a dataStack skill with hooks; off: $DS_DIR/setup --no-hooks)"
+  else
+    echo "  off   hooks: ${state#off:}; none of ours is in $CLAUDE_SETTINGS"
+  fi
+}
+
+do_install() {
+  local failures=0 n=0 name
+  echo "dataStack $VERSION ($(current_branch) @ $(current_head)) from $DS_DIR"
+  if [ "$COPY_MODE" -eq 1 ]; then
+    echo "mode: copy (no symlinks; rerun ./setup after every git pull)"
+  fi
+  mkdir -p "$CLAUDE_SKILLS" "$AGENTS_SKILLS" "$STATE_DIR"
+  case "$HOOKS_FLAG" in off) : > "$STATE_DIR/hooks-off" ;; on) rm -f "$STATE_DIR/hooks-off" ;; esac
+  # The hooks come first: which rendering Claude Code reads depends on whether they are really registered.
+  echo "Hooks ($CLAUDE_SETTINGS):"
+  install_hooks || failures=$((failures + 1))
+  echo "Claude Code skills ($CLAUDE_SKILLS):"
+  for name in $(skill_names); do
+    n=$((n + 1))
+    install_skill_entry "$CLAUDE_SKILLS" "$name" || failures=$((failures + 1))
+  done
+  remove_stale "$CLAUDE_SKILLS"
+  install_root_entry || failures=$((failures + 1))
+  echo "Agent Skills ($AGENTS_SKILLS):"
+  for name in $(skill_names); do
+    install_skill_entry "$AGENTS_SKILLS" "$name" || failures=$((failures + 1))
+  done
+  remove_stale "$AGENTS_SKILLS"
+  echo "State ($STATE_DIR):"
+  install_state
+  if [ "$n" -eq 0 ]; then
+    echo "note: this checkout has no generated skills yet (skills/*/SKILL.md); only the state was installed."
+  fi
+  echo "Done: $n skill(s), $failures problem(s)."
+  echo "Claude Code: if a new skill is unknown, run /reload-skills once. Check anytime: $DS_DIR/setup --status"
+  if [ "$failures" -eq 0 ] && [ "$n" -gt 0 ]; then first_step; fi
+  [ "$failures" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
+# --status (read-only, local, no secrets)
+# ---------------------------------------------------------------------------
+FAILS=0
+_row() { # level name detail
+  printf '%-5s %-14s %s\n' "$1" "$2" "$3"
+  [ "$1" = "fail" ] && FAILS=$((FAILS + 1)) || true
+}
+
+status_skill_entry() { # host-label root name
+  local label="$1" root="$2" name="$3"
+  local entry="$root/$name"
+  if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
+    _row fail "$label" "$name missing in $root (fix: $DS_DIR/setup)"; return
+  fi
+  if ! owned_by_us "$entry"; then
+    _row fail "$label" "$name in $root is not ours (fix: move it away, then $DS_DIR/setup)"; return
+  fi
+  if [ ! -f "$entry/SKILL.md" ]; then _row fail "$label" "$name does not resolve to a SKILL.md (fix: $DS_DIR/setup)"; return; fi
+  # A link must point at the tree this root reads: a skill that gained or dropped hooks changes it (rerun setup).
+  if [ -L "$entry" ] && [ "$(cd -P "$entry" 2>/dev/null && pwd)" != "$(cd -P "$(skill_source "$root" "$name")" 2>/dev/null && pwd)" ]; then
+    _row fail "$label" "$name in $root points at the wrong rendering for this host (fix: $DS_DIR/setup)"; return
+  fi
+  _row ok "$label" "$name"
+}
+
+do_status() {
+  local name min ver bin first
+  _row ok version "$VERSION channel=$(current_branch) head=$(current_head) install=$DS_DIR"
+  if [ "$IS_WINDOWS" -eq 1 ]; then _row warn platform "Windows is experimental: files are copied; rerun setup after git pull"; fi
+  local any=0
+  for name in $(skill_names); do
+    any=1
+    status_skill_entry claude-skills "$CLAUDE_SKILLS" "$name"
+    status_skill_entry agents-skills "$AGENTS_SKILLS" "$name"
+  done
+  [ "$any" -eq 1 ] || _row warn skills "no generated skills in this checkout yet"
+  # An entry of ours that this checkout does not install (a skill that left it, a link of ours under another name, a
+  # copy of ours): the next install removes it. Until then the host may list a skill that opens nothing.
+  local root entry
+  for root in "$CLAUDE_SKILLS" "$AGENTS_SKILLS"; do
+    [ -d "$root" ] || continue
+    for entry in "$root"/*; do
+      if stale_entry "$root" "$entry"; then _row warn stale-link "$entry is a dataStack entry this checkout does not install; the next install removes it (fix: $DS_DIR/setup)"; fi
+    done
+  done
+  if [ -f "$DS_DIR/SKILL.md" ]; then
+    if root_entry_is_this_checkout "$CLAUDE_SKILLS/$ROOT_SKILL" || root_entry_is_our_copy "$CLAUDE_SKILLS/$ROOT_SKILL"; then
+      _row ok claude-skills "$ROOT_SKILL (the root skill)"
+    else
+      _row fail claude-skills "$ROOT_SKILL, the root skill, is not this checkout in $CLAUDE_SKILLS (fix: $DS_DIR/setup)"
+    fi
+  fi
+  if [ -f "$STATE_DIR/install" ] && [ -x "$STATE_DIR/bin/ds-update-check" ]; then
+    _row ok update-check "$STATE_DIR/bin/ds-update-check"
+  else
+    _row fail update-check "missing in $STATE_DIR (fix: $DS_DIR/setup)"
+  fi
+  # Hooks: what the settings hold against what this machine can run.
+  if [ -f "$DS_DIR/bin/ds-hook-lib.sh" ]; then
+    local hstate registered=0
+    hstate="$(hooks_state)"
+    if [ -f "$CLAUDE_SETTINGS" ] && grep -Fq "exec bash \\\"$STATE_DIR/bin/ds-hook\\\" " "$CLAUDE_SETTINGS" 2>/dev/null; then registered=1; fi
+    if [ "$hstate" = on ] && [ "$registered" -eq 1 ] && [ -x "$STATE_DIR/bin/ds-hook" ]; then
+      _row ok hooks "registered in $CLAUDE_SETTINGS"
+    elif [ "$hstate" = on ]; then
+      _row fail hooks "not registered in $CLAUDE_SETTINGS (fix: $DS_DIR/setup)"
+    elif [ "$registered" -eq 1 ]; then
+      _row warn hooks "${hstate#off:}, but $CLAUDE_SETTINGS still names them (fix: $DS_DIR/setup)"
+    else
+      _row warn hooks "off: ${hstate#off:}"
+    fi
+  fi
+  # DuckDB CLI: version vs the minimum in cases.yaml, and the PyPI wrapper (F23).
+  min="$(duckdb_min_version)"
+  if bin="$(command -v duckdb 2>/dev/null)"; then
+    # LC_ALL=C: the official binary starts with non-UTF-8 bytes and `tr` under a UTF-8 locale fails with
+    # "Illegal byte sequence" on macOS (seen in the real rerun of 2026-11-10).
+    first="$(head -c 200 "$bin" 2>/dev/null | LC_ALL=C tr -d '\0' | head -2 | LC_ALL=C tr '\n' ' ')"
+    case "$first" in
+      *python*) _row fail duckdb "$bin is the PyPI duckdb-cli wrapper, which breaks -safe; install the official CLI (curl https://install.duckdb.org | bash)" ;;
+      *)
+        ver="$(duckdb --version 2>/dev/null | head -1 || true)"; ver="${ver%% *}"
+        if [ -z "$ver" ]; then
+          _row warn duckdb "$bin did not report a version"
+        elif version_ge "$ver" "$min"; then
+          _row ok duckdb "$ver (minimum $min)"
+        else
+          _row fail duckdb "$ver is below the minimum $min for the locked route (fix: install DuckDB CLI >= $min)"
+        fi ;;
+    esac
+  else
+    _row warn duckdb "not on PATH (optional: needed for files and the lab; curl https://install.duckdb.org | bash)"
+  fi
+  if command -v psql >/dev/null 2>&1; then _row ok psql "$(psql --version 2>/dev/null | head -1)"; else _row warn psql "not on PATH (optional; see the Postgres guide)"; fi
+  if command -v docker >/dev/null 2>&1; then _row ok docker "on PATH"; else _row warn docker "not on PATH (only maintainers need it, for T1)"; fi
+  if command -v git >/dev/null 2>&1; then _row ok git "$(git --version 2>/dev/null)"; else _row fail git "not on PATH (needed for upgrades)"; fi
+  [ "$FAILS" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------
+case "$MODE" in
+  status) do_status ;;
+  install)
+    if [ -n "$CHANNEL" ]; then switch_channel; fi
+    do_install ;;
+esac

@@ -1,0 +1,64 @@
+# Privacy
+
+## Telemetry
+
+None. dataStack has no analytics, no usage ping and no server of its own. Nothing is sent to the maintainer.
+
+The maintainer does look at what GitHub shows every repository owner in aggregate (clones, views, stars, forks, open issues) and keeps those totals in notes outside this repository. They identify nobody.
+
+## What goes to your model provider
+
+dataStack runs inside your coding agent, so what the agent reads goes to the model provider you already use, under your own account and its terms. With dataStack that includes:
+
+- your question and the conversation;
+- the names of schemas, tables and columns;
+- the row the read-only check returns (role name, flags, counts);
+- every query and its result: aggregates, and row values when a query returns rows;
+- the list of projects, when the data server offers one;
+- the names of the tools and MCP servers of the session, and the versions of the host and of the clients it finds;
+- the variable names in `.env.example`, and the names of data files in the project;
+- the rule names in Claude Code's settings files, and the content of `.claude/settings.local.json` only after a count of lines that look like a secret comes back 0;
+- the first 15 lines of your project's `README.md` (or `CLAUDE.md` when there is no README), used only to pick the language of the answer.
+
+A read-only role limits what can be changed, not what can be read. If a table should not reach the model provider, do not grant the role access to it.
+
+## What dataStack is built not to read
+
+`.env`, `.env.*`, `.mcp.json`, `~/.pgpass`, `~/.pg_service.conf`, `~/.dbt/profiles.yml`, cloud credential files and Claude Code's `.claude.json`: `/ds-connect` writes `deny` rules for them. For `.env`, `.env.*` and `.mcp.json` a hook also refuses shell commands that would read them. Neither is absolute ([SECURITY.md](../SECURITY.md#known-limits)). The skills find the connection from the names of the tools the session already has, not from a credential.
+
+## Network calls dataStack makes
+
+Without asking, one: the version check. At the start of `/ds-connect` and `/ds-investigate`, `~/.datastack/bin/ds-update-check` runs `git ls-remote` against this repository's public URL to compare the release branch with your checkout. It sends nothing about you or your project beyond what any anonymous git request carries (your IP address, to GitHub). The answer is cached (60 minutes when up to date). If it is blocked, you only lose the upgrade notice.
+
+With your yes: `git pull` when you accept an upgrade, one more `git ls-remote` when you snooze an upgrade notice, and `git fetch` when you run `./setup --channel`.
+
+`./setup --status` makes no network call.
+
+## What dataStack writes on your machine
+
+By `./setup` and by the two scripts it installs (the hook and the version check):
+
+| Where | What |
+|---|---|
+| `~/.claude/skills/datastack`, `~/.claude/skills/ds-*`, `~/.agents/skills/ds-*` | the checkout and links to it. Entries of its own that no longer match the checkout are removed, a copy that carries another dataStack checkout's marker included |
+| `~/.claude/settings.json` | four hook entries |
+| `~/.claude/settings.json.ds-backup` | a copy of your settings file as it was before the first change. It can hold whatever your settings hold, tokens included; it keeps the file's permissions |
+| `~/.datastack/` | `install` (the checkout's path); `bin/` (links to the hook and version-check scripts); `update-check.cache` and `update-check.snooze`; the flag files `first-step-shown` and `hooks-off`; `hooks/` (a mark per session that loaded a skill, removed after 7 days, and a short error log) |
+
+By `/ds-connect`, in the project:
+
+| Where | What | In Git? |
+|---|---|---|
+| `.claude/settings.local.json` | the `ask` and `deny` rules. It also removes `allow` rules of yours that name `psql`, and Undo does not put those back | a personal settings file: check that your Git ignores it; dataStack adds no ignore rule for it |
+| `.datastack/.gitignore` | keeps `.datastack/local/` out of Git | yes |
+| `.datastack/local/connections.md` | the connection record: route, server name, role name, the check's result. The skill is told to write no password and no connection string there | no |
+| `.datastack/local/proposed-host/claude-code.json` | a copy of the rules it proposed | no |
+| `.datastack/metrics/<name>.md` | only when you ask to save a definition: the rule of one number and its query, in text; the skill is told to put no result there | yours to commit or not |
+
+The skills are told to store no query result in your project. A scratch file for a calculation may go to the system's temporary folder. Your agent keeps its own session transcripts, as it does without dataStack.
+
+## Removing it
+
+1. In each project: `/ds-connect`, then "Undo". It takes dataStack's rules out of `.claude/settings.local.json` and deletes the connection record. It keeps `.datastack/metrics/`, and stops without removing anything when the settings file holds a line that looks like a secret or the host refuses the edit. In our checks one extra `ask` rule stayed behind in 2 of 13 sequences: look at the file afterwards. The file itself and the `.datastack/` folder stay; delete them if nothing else of yours is there.
+2. `~/.claude/skills/datastack/setup --no-hooks` removes the hook entries from `~/.claude/settings.json`.
+3. Delete `~/.claude/skills/datastack`, the `ds-*` entries in `~/.claude/skills` and `~/.agents/skills`, `~/.datastack` and `~/.claude/settings.json.ds-backup`.

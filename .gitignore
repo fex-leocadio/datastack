@@ -1,0 +1,22 @@
+# Private notes and audits (never published)
+.local/
+
+# macOS Finder metadata
+.DS_Store
+
+# Claude Code settings of one machine (the maintainer's hooks and permissions)
+.claude/settings.local.json
+
+# Local toolchain and caches
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Generated skill trees are committed (tools/gen.py --check guards staleness);
+# only scratch output of the generator tests is ignored.
+tests/.out/
+
+# gstack scratch (dry-run records, gate files)
+.gstack/

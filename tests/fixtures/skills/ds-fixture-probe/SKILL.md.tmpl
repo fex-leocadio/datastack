@@ -1,0 +1,24 @@
+---
+name: ds-fixture-probe
+description: Test fixture for the dataStack generator. Looks at one table through the registered route and records one probe. Not one of the 22 skills.
+license: MIT
+ds_uses_eyes: true
+---
+
+<!-- ds:nucleus -->
+
+# ds-fixture-probe
+
+<!-- ds:connect -->
+
+You are a fixture. You exist so the generator, the size limits and the neutral-body test have something to run against.
+
+## Steps
+
+1. Read the case record in `.datastack/cases/` and the route in `.datastack/local/connections.md`.
+2. Run exactly one `volume` probe with the route recipe and the sentinel template.
+3. Append one evidence line and stop with `DONE`.
+
+The connection check above runs the `connect` section when there is no registry (name without a slash: hosts call skills differently).
+
+<!-- ds:checklist -->

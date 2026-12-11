@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fex-leocadio/datastack/src/gates/cases.schema.json",
+  "title": "datastack.cases/1: shape of src/gates/cases.yaml",
+  "type": "object",
+  "required": [
+    "schema",
+    "stop_codes",
+    "needs_contract",
+    "write_classes",
+    "gate1",
+    "gate2",
+    "gate3",
+    "probe_template",
+    "recipes",
+    "labels",
+    "host_rules",
+    "case_layout",
+    "append",
+    "update_check",
+    "hooks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "datastack.cases/1"
+    },
+    "stop_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "gate1": {
+      "type": "object",
+      "required": [
+        "allowlist",
+        "boundary_note",
+        "negatives",
+        "categories",
+        "client_blocked"
+      ],
+      "properties": {
+        "negatives": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sqlcase"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "category",
+              "name",
+              "summary",
+              "cases"
+            ],
+            "properties": {
+              "category": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z]+(-[a-z]+)*$"
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 10
+              },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/sqlcase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recipes": {
+      "type": "object",
+      "required": [
+        "duckdb_locked",
+        "duckdb_import",
+        "postgres_direct",
+        "postgres_pooler",
+        "mcp"
+      ]
+    },
+    "labels": {
+      "type": "object",
+      "required": [
+        "axes",
+        "swap_rule"
+      ],
+      "properties": {
+        "axes": {
+          "type": "object",
+          "required": [
+            "mode",
+            "lock",
+            "host_net"
+          ]
+        }
+      }
+    },
+    "host_rules": {
+      "type": "object",
+      "required": [
+        "claude-code"
+      ],
+      "properties": {
+        "claude-code": {
+          "type": "object",
+          "required": [
+            "settings_file",
+            "fragment_dir",
+            "deny",
+            "ask",
+            "allow",
+            "never_allow"
+          ],
+          "properties": {
+            "deny": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hostrule"
+              }
+            },
+            "ask": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hostrule"
+              }
+            },
+            "allow": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hostrule"
+              }
+            }
+          }
+        }
+      }
+    },
+    "append": {
+      "type": "object",
+      "required": [
+        "max_entry_bytes"
+      ],
+      "properties": {
+        "max_entry_bytes": {
+          "const": 8192
+        }
+      }
+    },
+    "update_check": {
+      "type": "object",
+      "required": [
+        "script",
+        "remote",
+        "channels",
+        "ttl_minutes",
+        "outputs",
+        "exit_code"
+      ],
+      "properties": {
+        "exit_code": {
+          "const": 0
+        }
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deadline_s",
+        "registration_timeout_s"
+      ],
+      "description": "Timings of the product's hooks (D125): a hook ends by itself at deadline_s; every registration carries registration_timeout_s, above it.",
+      "properties": {
+        "deadline_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "registration_timeout_s": {
+          "type": "integer",
+          "minimum": 2
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sqlcase": {
+      "type": "object",
+      "required": [
+        "sql",
+        "dialect"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sql": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialect": {
+          "type": "string",
+          "enum": [
+            "postgres",
+            "duckdb",
+            "snowflake",
+            "databricks",
+            "bigquery"
+          ]
+        },
+        "sql_parse": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "hostrule": {
+      "type": "object",
+      "required": [
+        "rule"
+      ],
+      "properties": {
+        "rule": {
+          "type": "string",
+          "pattern": "^(Read|Edit|Bash|mcp__)[^\\n]*$"
+        },
+        "category": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "stack": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "recipe": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "boolean"
+        },
+        "exception": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fex-leocadio/datastack/src/schemas/findings.schema.json",
+  "title": "datastack.case/1: frontmatter of findings.md",
+  "description": "Human-readable findings. Every claim cites evidence ids (F-n with E-ids). Business numbers in relative terms unless authorized (D50). Committed to git.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "case", "rev", "updated"],
+  "properties": {
+    "schema": {"const": "datastack.case/1"},
+    "case": {"type": "string"},
+    "rev": {"type": "integer", "minimum": 1},
+    "updated": {"type": "string", "format": "date-time"},
+    "absolute_numbers_authorized": {"type": "boolean", "default": false}
+  }
+}

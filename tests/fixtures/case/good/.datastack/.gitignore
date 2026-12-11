@@ -1,0 +1,7 @@
+# written by the connect section (D18)
+local/
+cases/*/evidence.jsonl
+cases/*/probes/
+cases/*/proposed/
+cases/*/checkpoints/
+cases/*/raw/

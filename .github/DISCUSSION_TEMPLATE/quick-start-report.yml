@@ -1,0 +1,65 @@
+title: "[quick start] "
+labels: ["quick-start-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        dataStack has no telemetry: this form is the only way the maintainer learns how a first run went. No data, no object names, no credentials.
+  - type: input
+    id: version
+    attributes:
+      label: dataStack version
+      description: The first line of `./setup --status`, up to the version number.
+      placeholder: "0.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options: ["Claude Code", "OpenCode (experimental)", "Codex (experimental)"]
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Connection
+      options: ["Postgres through the Supabase MCP server", "Postgres through psql", "Postgres, another way (Neon, RDS, other)", "Something else (not supported in 0.0.1)"]
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: What the status line said about the access
+      description: The line that starts with "Using", printed at the end of the connection.
+      options: ["read only", "writes possible", "a new tool on the server, not checked", "there was no status line"]
+    validations:
+      required: true
+  - type: dropdown
+    id: time_install
+    attributes:
+      label: Time from the install line to the skills being available
+      options: ["under 1 minute", "1 to 2 minutes", "2 to 5 minutes", "more than 5 minutes", "did not finish"]
+    validations:
+      required: true
+  - type: dropdown
+    id: time_result
+    attributes:
+      label: Time from the install line to the first answer
+      options: ["under 5 minutes", "5 to 10 minutes", "10 to 20 minutes", "more than 20 minutes", "did not get an answer"]
+    validations:
+      required: true
+  - type: dropdown
+    id: prompts
+    attributes:
+      label: Approval requests from the host, from the connection to the first answer
+      options: ["0", "1 to 3", "4 to 10", "11 to 20", "more than 20"]
+    validations:
+      required: true
+  - type: textarea
+    id: what_stopped
+    attributes:
+      label: What got in the way, if anything (no data, no object names)
+      description: One or two sentences. Replace table and column names with placeholders.
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Quick start report
+    url: https://github.com/fex-leocadio/datastack/discussions/new?category=quick-start-report
+    about: Installed it and asked a first question, or got stuck on the way? Post the report there. No data, no object names.
+  - name: Security vulnerability
+    url: https://github.com/fex-leocadio/datastack/security/advisories/new
+    about: Report privately through a security advisory (see SECURITY.md).
