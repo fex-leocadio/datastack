@@ -13,10 +13,12 @@ seals, the sentence of what does not exist, the cells that say what a skill read
 security table, what each row of the hook table says the mode does, and the FAQ are read by a person and by an
 independent check before each release; no test here would fail if one of those sentences stopped being true. The
 check for a claim of gain is a list of words, not a reading. Since the tone pass of 2026-12-10 (HQ) two rules of form
-are pinned too: the top carries no limit and no count, and the reading "no gain shown" is said once."""
+are pinned too: the top carries no limit and no count but the loss of the version before this one (the two counts of
+the pilot row; HQ, 2026-12-11), and the reading "no gain shown" is said once."""
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 
@@ -162,7 +164,12 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert set(re.findall(r"\b(\d+) of 15\b", readme)) == {"0", "10"}
     # the same number wherever the page says it, and never a percentage or a claim of gain
     top = readme[:readme.index("\n## ")]
-    assert "[losses included](#measured)" in top and not re.search(r"\d+ of \d+", top), "the top sends to the measurement; the counts are said once, there"
+    # The top sends to the measurement and carries one result, the loss of the version before this one (HQ, 2026-12-11:
+    # "Ninguém mais publica derrota"): the two counts of the pilot row, in the row's order, and no other count.
+    assert "[losses included](#measured)" in top
+    assert re.findall(r"\d+ of \d+", top) == [pilot[1], pilot[2]] == ["0 of 15", "10 of 15"], "the only counts of the top are the pilot's"
+    lost = re.search(r"^The version before our first release lost to Claude Code alone, 0 of 15 against 10 of 15\. .*published both results\.$", top, re.M)
+    assert lost, "the loss is said in the top as the table has it: dataStack 0 of 15, Claude Code alone 10 of 15"
     assert set(re.findall(r"\b(\d+) of 9\b", readme)) == {"5"}, "one result of the check, everywhere"
     assert len(re.findall(r"no gain shown", readme, re.I)) == 1, "the reading is said once (HQ, 2026-12-10)"
     assert not re.search(r"\d\s?%", readme), "no percentage: the counts are small and are given as counts"
@@ -248,6 +255,52 @@ def test_every_badge_and_link_of_the_top_is_well_formed_markdown(root):
             assert target[1:] in own, target
         elif not target.startswith("https://"):
             assert (root / target.partition("#")[0]).exists(), target
+
+
+def _gif_info(data: bytes) -> tuple[int, int, int, float]:
+    """Width, height, frames and seconds of a GIF, read block by block (no image library in the test requirements)."""
+    assert data[:6] in (b"GIF87a", b"GIF89a")
+    width, height, flags = struct.unpack("<HHB", data[6:11])
+    i = 13 + (3 * 2 ** ((flags & 7) + 1) if flags & 0x80 else 0)
+    frames, hundredths = 0, 0
+
+    def after_sub_blocks(i: int) -> int:
+        while data[i]:
+            i += data[i] + 1
+        return i + 1
+
+    while data[i] != 0x3B:
+        if data[i] == 0x21:                       # an extension; the graphic control one carries the frame's delay
+            if data[i + 1] == 0xF9:
+                hundredths += struct.unpack("<H", data[i + 4:i + 6])[0]
+            i = after_sub_blocks(i + 2)
+        elif data[i] == 0x2C:                     # an image
+            local = data[i + 9]
+            i = after_sub_blocks(i + 10 + (3 * 2 ** ((local & 7) + 1) if local & 0x80 else 0) + 1)
+            frames += 1
+        else:
+            raise AssertionError(f"not a GIF block: {data[i]:#x}")
+    return width, height, frames, hundredths / 100
+
+
+def test_the_demo_is_a_gif_of_the_asked_size_and_its_caption_says_how_it_was_made(root):
+    """HQ, 2026-12-11: a GIF of 20 to 30 seconds of a real session, up to about 5 MB, in docs/assets/, right after
+    the install block, where the HTML comment was; the wait may be sped up and the approval prompts hidden as long
+    as the caption says so. What the frames show is read by a person and by the independent check, not here."""
+    readme = _text(root, "README.md")
+    assert readme.index("\n## Demo\n") == readme.index("\n## "), "the demo is the first section, right after the install block"
+    demo = [l for l in _section(readme, "Demo").splitlines() if l.strip()]
+    image = re.fullmatch(r"!\[([^\]]{20,})\]\((docs/assets/demo\.gif)\)", demo[0])
+    assert image, "the section opens with the GIF, with a text for who cannot see it"
+    assert "<!--" not in readme, "the comment that held the place is gone"
+    caption = demo[1]
+    assert caption.startswith("*") and caption.endswith("*") and "real session" in caption
+    assert "sped up" in caption and "approval prompts hidden" in caption, "what was done to the recording is said under it"
+    data = (root / image.group(2)).read_bytes()
+    width, height, frames, seconds = _gif_info(data)
+    assert len(data) <= 5 * 1024 * 1024, f"{len(data)} bytes"
+    assert 20 <= seconds <= 30, f"{seconds} s"
+    assert 700 <= width <= 1000 and height <= 800 and frames >= 20, (width, height, frames)
 
 
 def test_every_link_of_the_readme_into_the_repository_exists(root):

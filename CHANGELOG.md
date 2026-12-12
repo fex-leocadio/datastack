@@ -2,6 +2,21 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.3 (2026-12-12)
+
+Docs and the README test that goes with them. No skill, no hook and nothing of `./setup` changed.
+
+**What changed**
+
+- The README has a demo GIF ([docs/assets/demo.gif](docs/assets/demo.gif)): one real session of our test robot on the fictional database of our test lab, recorded on 2026-12-11 on Claude Code 2.1.337 with dataStack 0.0.2 installed from `stable`. The session took 106 seconds and plays in 25: the wait is sped up, the answer is held on the screen for reading, and its 7 approval requests are not shown. Nothing the session printed was changed, but for 30 no-break spaces that are drawn as plain spaces (the tool that makes the GIF draws them as a small figure).
+- The top of the README says the first result: the version before 0.0.1, never released, was right in 0 of 15 against 10 of 15 for Claude Code alone.
+
+**What was measured**
+
+- Nothing new. The session of the GIF is a rehearsal: no answer key grades it. Its total, 15,406, is the one of the rehearsals of 2026-12-09 that the README quotes.
+- Three sessions were recorded for the GIF. The first two asked a shorter question ("How many appointments were completed in September 2026?"). The first ran on the stand-in install of our test harness, which was offered an upgrade that an install from `stable` is not offered; it answered in Portuguese, 15,406, and was not used. The second answered 15,404: it took out 2 exact duplicates, which the other runs keep and show as a side reading. The third asked the question of the README's transcript and is the GIF.
+- Free tests, run in the tree of this release on macOS: 614 static, 109 against a real Postgres, 21 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.2 (2026-12-11)
 
 Tests and CI only. Apart from the version number, no file of the product changed: the skills, `bin/` and `./setup` are those of 0.0.1.

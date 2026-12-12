@@ -4,6 +4,8 @@
 
 Built for every data stack. **Today:** Supabase and Postgres, in Claude Code. **Planned:** Snowflake, BigQuery, Databricks, Redshift, ClickHouse ([matrix](#support-matrix)). Tested in public against Claude Code alone, [losses included](#measured).
 
+The version before our first release lost to Claude Code alone, 0 of 15 against 10 of 15. We threw away the part that lost, rewrote it, and published both results.
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Free tests](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml/badge.svg)](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml) [![Tested against the agent alone](https://img.shields.io/badge/tested%20against-the%20agent%20alone-blue.svg)](#measured)
 
 **Install:** paste this into Claude Code.
@@ -20,7 +22,9 @@ git clone --single-branch --branch stable --depth 1 https://github.com/fex-leoca
 
 ## Demo
 
-<!-- GIF: a 20 to 30 second recording of a real session goes here (connect, one question, the answer). Not recorded yet. -->
+![dataStack in Claude Code: a business question answered with the number, what was counted and the readings that would change it; then the agent declines to print .env](docs/assets/demo.gif)
+
+*One real session of our test robot on the fictional database of our test lab (Dec 11, 2026), sped up, with a pause on the answer; approval prompts hidden. The transcript below is an earlier run of the same question.*
 
 A real session on the fictional database of our test lab, abridged ([the rehearsals](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09)):
 
