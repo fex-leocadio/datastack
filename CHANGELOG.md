@@ -2,6 +2,26 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.2 (2026-12-11)
+
+Tests and CI only. Apart from the version number, no file of the product changed: the skills, `bin/` and `./setup` are those of 0.0.1.
+
+**What changed**
+
+- Three tests depended on the author's machine and failed in the [first run of the free tests on GitHub](https://github.com/fex-leocadio/datastack/actions/runs/48912499450), on the commit of 0.0.1:
+  - the test of the listing of saved definitions ran `zsh` without checking that it is installed; it now skips where it is not (the Ubuntu runner);
+  - the test that `./setup` keeps the mode of the settings file under GNU `stat` used a stand-in for `stat` that only worked on macOS; it now works on Linux too. `./setup` itself kept the mode on the Ubuntu runner;
+  - the test of the throwaway keychain of our end-to-end test harness is skipped when `CI` is set: the keychain could not be made on GitHub's macOS runner, and the cause was not investigated yet. It still runs on a local machine.
+- One test had the version number written in it and failed on the new one; it now reads `VERSION`.
+- The Windows jobs left the free tests workflow. On the Windows runner the tests stopped before running any test (the test harness imports Unix-only modules), and the comment in the workflow said they ran. No real session was run on Windows ([hosts](docs/hosts.md)); the jobs come back when there is support.
+
+**What was measured**
+
+- In that first run the tests against a real Postgres passed on Ubuntu and macOS; the static tests failed on the three tests above (2 on Ubuntu, 1 on macOS) and on no other.
+- The two tests fixed for Linux, in a Linux container (the `python:3.12` image: GNU `stat`, no `zsh`): the static tests ran with 599 passed and none failed.
+- Free tests, run in the tree of this release on macOS: 613 static, 109 against a real Postgres, 21 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+- The "not worse" check was not run again: no skill changed.
+
 ## 0.0.1 (2026-12-11)
 
 First version. Experimental.

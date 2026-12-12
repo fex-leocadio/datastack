@@ -105,7 +105,8 @@ def test_status_is_local_prints_no_secret_and_exits_1_only_on_fail(checkout, dir
     r = run([str(checkout / "setup"), "--status", *setup_args(dirs)], env=secret_env)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "supersecret-value" not in r.stdout + r.stderr and "another-secret-value" not in r.stdout + r.stderr
-    assert "version        0.0.1 channel=stable" in r.stdout
+    version = (checkout / "VERSION").read_text().strip()   # the release in the checkout, whichever it is
+    assert re.fullmatch(r"0\.\d+\.\d+", version) and f"version        {version} channel=stable" in r.stdout
     assert "claude-skills  ds-fixture-probe" in r.stdout and "agents-skills  ds-fixture-probe" in r.stdout
     assert "update-check" in r.stdout
     # Break one link: fail and exit 1.

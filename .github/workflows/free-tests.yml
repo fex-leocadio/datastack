@@ -5,8 +5,9 @@ name: Free tests
 # PR gets real signal.
 #
 # Verified platforms (D55): ubuntu and macos run T0 + T1 and are required.
-# Windows is experimental: it runs T0 and the DuckDB part of T1 through Git
-# Bash and never blocks a pull request until it has been green for a release.
+# Windows is not in this workflow: no real session was run there, and on the
+# Windows runner these tests stopped before running any test (the test
+# harness imports Unix-only modules). Its jobs come back when there is support.
 # macOS runners have no service containers, so Postgres and PgBouncer come
 # from Homebrew there (foundation adjustment A5).
 
@@ -28,11 +29,10 @@ jobs:
   t0:
     name: T0 static (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest]
     defaults:
       run:
         shell: bash
@@ -121,23 +121,3 @@ jobs:
           PGPASSWORD=ds-test-password "$PGBIN/psql" -h 127.0.0.1 -p 55432 -U ds -d ds -At -c "SELECT '\"' || rolname || '\" \"' || rolpassword || '\"' FROM pg_authid WHERE rolname IN ('ds','ds_guard','ds_reader') AND rolpassword IS NOT NULL" > "$RUNNER_TEMP/userlist.txt"
           kill -HUP "$(cat "$RUNNER_TEMP/pgbouncer.pid")"
           python -m pytest -m t1 -q
-
-  t1-windows:
-    name: T1 DuckDB only (windows, experimental)
-    runs-on: windows-latest
-    continue-on-error: true
-    env:
-      DS_T1_STRICT: "1"
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -r requirements-dev.txt
-      - name: Fetch the DuckDB CLI (pinned version, verified digest and Authenticode)
-        run: tools/fetch-duckdb-cli.sh
-      - name: T1 without Postgres (no Docker on the Windows runner; D55 experimental)
-        run: python -m pytest -m t1 -q --ignore=tests/t1/test_postgres_guard.py --ignore=tests/t1/test_pgbouncer_recipe.py

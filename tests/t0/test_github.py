@@ -52,17 +52,20 @@ def test_the_issue_chooser_sends_security_to_a_private_report(root):
     assert links["Security vulnerability"].endswith("/security/advisories/new")
 
 
-def test_free_tests_workflow_is_secretless_and_covers_three_platforms(root):
+def test_free_tests_workflow_is_secretless_and_covers_the_two_verified_platforms(root):
+    """D55 as amended on 2026-12-11: no Windows job until there is support. No real session was run on Windows, and
+    on the Windows runner the tests stopped at collection (the harness imports `pwd` and `fcntl`), so its jobs only
+    turned the badge red. Every job here is required: none is allowed to fail."""
     text = (root / ".github/workflows/free-tests.yml").read_text(encoding="utf-8")
     wf = yaml.safe_load(text)
     assert "secrets." not in text, "D28: the free lane never sees a secret"
     assert "pull_request_target" not in text
     assert wf["permissions"] == {"contents": "read"}
     matrix = wf["jobs"]["t0"]["strategy"]["matrix"]["os"]
-    assert matrix == ["ubuntu-latest", "macos-latest", "windows-latest"], "D55"
-    assert "t1-linux" in wf["jobs"] and "t1-macos" in wf["jobs"] and "t1-windows" in wf["jobs"]
-    assert wf["jobs"]["t1-windows"]["continue-on-error"] is True, "D55: Windows experimental"
-    for job in ("t1-linux", "t1-macos", "t1-windows"):
+    assert matrix == ["ubuntu-latest", "macos-latest"], "D55, amended"
+    assert sorted(wf["jobs"]) == ["t0", "t1-linux", "t1-macos"]
+    assert "windows-latest" not in text and not any("continue-on-error" in job for job in wf["jobs"].values())
+    for job in ("t1-linux", "t1-macos"):
         assert wf["jobs"][job]["env"]["DS_T1_STRICT"] == "1", "A2: CLI tests fail, never skip, in CI"
         steps = " ".join(str(s.get("run", "")) for s in wf["jobs"][job]["steps"])
         assert "tools/fetch-duckdb-cli.sh" in steps

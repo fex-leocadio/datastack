@@ -5,6 +5,7 @@ The skill of 2026-12-07 made Claude worse on the utility pilot (prereg, "Result 
 readings that change it and one line saying a definition can be kept. No case, no report, no stop code, no gate, no
 query budget, and one hook: the refusal of a shell read of the files no skill reads. These tests keep it that way."""
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -163,6 +164,8 @@ def test_the_only_shell_command_of_its_own_is_the_listing_of_the_saved_definitio
 
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 def test_the_listing_succeeds_with_no_folder_and_lists_only_the_files_a_definition_can_be(tmp_path, shell):
+    if not shutil.which(shell):
+        pytest.skip(f"no {shell} here")
     run = lambda: subprocess.run([shell, "-c", FIND], cwd=tmp_path, capture_output=True, text=True)   # noqa: E731
     r = run()
     assert (r.returncode, r.stdout, r.stderr) == (0, "", ""), "no folder yet: nothing printed, nothing failed on the person's screen"

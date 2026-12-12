@@ -246,7 +246,7 @@ def test_the_mode_is_kept_where_stat_is_the_gnu_one(checkout, dirs, tmp_path):
     gnu.mkdir()
     (gnu / "stat").write_text(f"""#!/bin/sh
 case "$1" in
-  -c) [ "$2" = "%a" ] || exit 1; exec {real} -f '%Lp' "$3" 2>/dev/null || exec {real} -c '%a' "$3" ;;
+  -c) [ "$2" = "%a" ] || exit 1; m="$({real} -c '%a' "$3" 2>/dev/null)" || m="$({real} -f '%Lp' "$3" 2>/dev/null)" || exit 1; printf '%s\\n' "$m"; exit 0 ;;
   -f) printf '  File: "%s"\\n    ID: 0 Namelen: 255 Type: apfs\\nBlock size: 4096\\n' "$3"; exit 1 ;;
 esac
 exit 1
