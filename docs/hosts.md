@@ -3,8 +3,8 @@
 What dataStack was run on, and what that run covered.
 
 - **full**: a real session ran the whole flow end to end.
-- **experimental**: it installs and passes the free tests; no real end-to-end session.
-- **not tested**, **not supported**, **not part of v0.0.1**: nothing was run; the row says why.
+- **experimental**: it installs and passes the tests; no real end-to-end session.
+- **not tested**, **not supported**, **not part of this release**: nothing was run; the row says why.
 - **planned**: it is on the roadmap. Nothing was run and no route to it is installed; there is no version and no date.
 
 ## Hosts
@@ -27,7 +27,7 @@ Windows (Git Bash, MSYS2): `./setup` copies files instead of linking them and re
 | Supabase (Postgres), through the Supabase MCP server in read-only mode | full | first connection, the read-only check, questions answered, the per-query approval turned off through the menu: real sessions on Claude Code 2.1.337. All typed by our test robot in `auto` mode, on one fictional project. Queries run as Supabase's own read-only user, which bypasses row-level security. A question answered with the approval off: one run. The server has no write tool in read-only mode, so the `ask` by name on write tools was never exercised there |
 | Postgres through `psql` | experimental | the read-only check and the refused writes run against Postgres 16 and PgBouncer in the local tests, and independent checks ran the check on 14 to 17; no end-to-end session after the rewrite. Every query asks, and that cannot be turned off. This is the route for a role of your own |
 | Neon, RDS, other Postgres hosts and poolers | not tested | nothing |
-| Local files through DuckDB | not part of v0.0.1 | the skill text still describes this route; it was not measured after the rewrite |
+| Local files through DuckDB | not part of this release | the skill text still describes this route; it was not measured after the rewrite |
 | Snowflake, BigQuery, Databricks, Redshift, ClickHouse | planned | nothing |
 
 ## What the read-only label means on each connection

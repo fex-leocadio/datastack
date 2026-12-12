@@ -89,3 +89,15 @@ def test_compose_pins_images(root):
     assert "edoburu/pgbouncer@sha256:" in text, "third-party image pinned by digest"
     assert "image: postgres:16" in text
     assert ":latest" not in text
+
+
+def test_the_ci_badge_and_the_language_bar_read_right_for_an_outsider(root):
+    """HQ, 2026-12-12. The badge GitHub draws carries the workflow's name: "tests", not the name the lane has in
+    this repository; the file keeps its name, so the links to it hold. The skill templates are Markdown with
+    placeholders: without the attribute GitHub's language bar counts every `.tmpl` as a Go template."""
+    wf = yaml.safe_load((root / ".github/workflows/free-tests.yml").read_text(encoding="utf-8"))
+    assert wf["name"] == "tests"
+    url = "https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml"
+    assert f"[![tests]({url}/badge.svg)]({url})" in (root / "README.md").read_text(encoding="utf-8")
+    attributes = (root / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert "*.tmpl linguist-language=Markdown" in attributes

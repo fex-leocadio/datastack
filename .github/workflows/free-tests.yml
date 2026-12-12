@@ -1,4 +1,4 @@
-name: Free tests
+name: tests
 
 # T0 (static) and T1 (integration) on every pull request and push (D28).
 # Secretless on purpose: these tiers call no model and need no key, so a fork

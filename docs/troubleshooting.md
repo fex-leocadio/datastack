@@ -2,11 +2,11 @@
 
 Indexed by stop code and by the anchor a stop of the connection names.
 
-In v0.0.1 every stop code comes from the connection: `/ds-connect`, or the connection check that `/ds-investigate` runs before its first query. That check runs the connection when the project is not connected yet, when a data server has no rule, or when the access no longer passes the read-only check. `/ds-investigate` has no stop code of its own: it ends with the answer and says there what it could not check. A command the hook refuses is not a stop; see [Hook refusals](#hook-refusals).
+In this release every stop code comes from the connection: `/ds-connect`, or the connection check that `/ds-investigate` runs before its first query. That check runs the connection when the project is not connected yet, when a data server has no rule, or when the access no longer passes the read-only check. `/ds-investigate` has no stop code of its own: it ends with the answer and says there what it could not check. A command the hook refuses is not a stop; see [Hook refusals](#hook-refusals).
 
 Run `./setup --status` in the install directory first: one line per local check (version, skill links in both directories, the update check, the hooks, the DuckDB CLI against the minimum version, `psql` and the other programs on PATH), each `ok`, `warn` or `fail`, with the fix where there is one. A `warn` on `duckdb` or `docker` is expected when you only use Postgres. It never connects to a database and prints no secret. Several lines show paths under your home directory (the version line, the update check, the hooks, any `fail` or `warn` line): replace them before you paste the output in a public report.
 
-The guides this page names are files in the install directory: `skills/ds-connect/references/stacks/postgres-managed.md` (the Postgres guide) and `skills/ds-connect/references/stacks/files-duckdb.md` (local files, a route that is [not part of v0.0.1](hosts.md#connections)).
+The guides this page names are files in the install directory: `skills/ds-connect/references/stacks/postgres-managed.md` (the Postgres guide) and `skills/ds-connect/references/stacks/files-duckdb.md` (local files, a route that is [not part of this release](hosts.md#connections)).
 
 Words this page uses. The **registry** is the connection record, `.datastack/local/connections.md` in your project. The **fragment** is the fixed list of rules the connection adds to `.claude/settings.local.json` (the rule for your data server, `mcp__<server>__*`, is added beside it); the **batch** is the set of local writes that puts it there. `postgres_verify` is the read-only check of [SECURITY.md](../SECURITY.md#the-label-verified-read-only): one catalog statement that says whether the role can write.
 
@@ -24,7 +24,7 @@ A query the connection needed came back with nothing it can use: no row, an erro
 
 ### NEEDS_APPROVAL
 
-Something with an effect waits for your click. On the Postgres routes of v0.0.1 no stop of the connection carries this code. The skill text keeps it for the file route, which is not part of v0.0.1 (the download of DuckDB's `excel` extension, [ds-connect-excel-extension](#ds-connect-excel-extension)), and as an instruction: stop with this code rather than send a statement that is not a single read or that is above the cost limit. That is an instruction to the agent; what enforces it is in [SECURITY.md](../SECURITY.md). What was kept: what the section the message names lists. Fix: click the approve option that carries the current id (`Approve (411a)`: 4 hex characters), once, or decline. A timeout, "Chat about this", Esc or an old id never approves; a changed proposal gets a new id and a new question. Without a question tool in an interactive session, reply with exactly the current id; headless runs and subagents stop here without writing.
+Something with an effect waits for your click. On the Postgres routes of this release no stop of the connection carries this code. The skill text keeps it for the file route, which is not part of this release (the download of DuckDB's `excel` extension, [ds-connect-excel-extension](#ds-connect-excel-extension)), and as an instruction: stop with this code rather than send a statement that is not a single read or that is above the cost limit. That is an instruction to the agent; what enforces it is in [SECURITY.md](../SECURITY.md). What was kept: what the section the message names lists. Fix: click the approve option that carries the current id (`Approve (411a)`: 4 hex characters), once, or decline. A timeout, "Chat about this", Esc or an old id never approves; a changed proposal gets a new id and a new question. Without a question tool in an interactive session, reply with exactly the current id; headless runs and subagents stop here without writing.
 
 This is not Claude Code's own permission prompt, which has no stop code. That prompt appears before a query, before the registry is written, before a saved definition is written and, outside `auto` mode, before `.claude/settings.local.json` is written (in `auto` Claude Code's classifier decides that write).
 
@@ -46,7 +46,7 @@ A stop of the `connect` section names one of the anchors below, or the section o
 
 ### ds-connect-no-route
 
-`NEEDS_CONTEXT`. Detection found no MCP server, no stack CLI, no variable name in `.env.example` and no data file, and you have not named a route yet; or your data is in a stack this version does not connect to (v0.0.1 connects to Postgres). Kept: nothing written. Fix: answer the question (which tool, which variable name, which file); the stack guides list what each route needs.
+`NEEDS_CONTEXT`. Detection found no MCP server, no stack CLI, no variable name in `.env.example` and no data file, and you have not named a route yet; or your data is in a stack this version does not connect to (this release connects to Postgres). Kept: nothing written. Fix: answer the question (which tool, which variable name, which file); the stack guides list what each route needs.
 
 ### ds-connect-no-data-yet
 
@@ -135,4 +135,4 @@ In Claude Code, in a session that loaded a dataStack skill, a hook refuses shell
 - `/ds-investigate` is unknown right after the first install: run `/reload-skills` once (a new top-level skill directory is picked up only then). The first connection happens inside `/ds-investigate` when the project is not connected yet; `/ds-connect` connects too, and it is where you see the rules, switch databases or undo.
 - `./setup` prints `off   hooks: no JSON reader on PATH (python3 or node)` or `off   hooks: no working awk on PATH`: the hook needs both, so none was registered, and the skills say their checks are instructions on this machine. Put the missing program on PATH and rerun `./setup`.
 - `./setup --status` reports `fail` on a skill link: rerun `./setup`; on Windows (Git Bash, MSYS2) the install copies files, registers no hooks, and must be rerun after every `git pull`.
-- `./setup --status` reports `fail` on `duckdb` (the PyPI wrapper, which breaks `-safe`): it only matters for the file route, which is not part of v0.0.1. To clear it, install the official CLI (`curl https://install.duckdb.org | bash` or `brew install duckdb`).
+- `./setup --status` reports `fail` on `duckdb` (the PyPI wrapper, which breaks `-safe`): it only matters for the file route, which is not part of this release. To clear it, install the official CLI (`curl https://install.duckdb.org | bash` or `brew install duckdb`).

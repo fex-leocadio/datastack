@@ -1,6 +1,6 @@
 # Security
 
-dataStack v0.0.1 is experimental. This file says how to report a problem, what the product protects, and what it does not.
+dataStack is experimental. This file says how to report a problem, what the product protects, and what it does not.
 
 ## Reporting a vulnerability
 
@@ -91,7 +91,7 @@ It also raises false alarms on purpose: a reader through a group role, a write g
 
 **The `psql` route.** Every query asks. A rule cannot tell one libpq service name from another, so the approval dialog is where you see which database a command reaches.
 
-**The file route** (DuckDB) that the skill text still describes is not part of v0.0.1 and was not measured after the rewrite. On it, queries run through one allowed, locked command without a prompt.
+**The file route** (DuckDB) that the skill text still describes is not part of this release and was not measured after the rewrite. On it, queries run through one allowed, locked command without a prompt.
 
 **Other hosts.** In Codex and OpenCode there are no hooks and no permission rules from dataStack: the skills are instructions only ([docs/hosts.md](docs/hosts.md)).
 

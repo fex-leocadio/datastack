@@ -1,7 +1,7 @@
 """T0: the lists and numbers of the README, against the repository.
 
 The public page lists what exists, what does not and what is planned. What is checked here against the tree itself:
-the skills table against the skill folders; the planned list against them; the two support tables against the rows
+the skills list against the skill folders; the planned list against them; the two support tables against the rows
 and seals of docs/hosts.md, in both directions; the line of the top that says what exists today and what is planned
 against the marks of those tables; the two result rows of the "Measured" table and the counts the code
 below names (108 approval requests, the second grade on request c, 12 of 16) against their source pages; the
@@ -26,7 +26,7 @@ import pytest
 
 pytestmark = pytest.mark.t0
 
-SEALS = ("full", "experimental", "not tested", "not supported", "not part of v0.0.1", "planned")
+SEALS = ("full", "experimental", "not tested", "not supported", "not part of this release", "planned")
 
 
 def _text(root, rel):
@@ -73,13 +73,18 @@ def _skills_that_exist(root):
     return names | {root_name}
 
 
-def test_the_skills_table_lists_exactly_the_skills_that_exist(root):
+def test_the_skills_list_names_exactly_the_skills_that_exist(root):
     readme = _section(_text(root, "README.md"), "Skills")
     listed = set()
-    for row in _table(readme, "You need…"):
-        names = re.findall(r"`/([a-z0-9-]+)", row[1])
-        assert len(names) == 1, f"one skill per row: {row[1]}"
-        listed.add(names[0])
+    # no table: one block per skill, so the page fits a phone (HQ, 2026-12-12). The block opens with the command
+    # in bold and what it is for, then one line each for what the skill reads, writes and is told never to do.
+    assert not [t for t in _tables(readme) if t[0][0] != "Skill"], "the only table of the section is the planned list"
+    blocks = re.findall(r"^\*\*`/([a-z0-9-]+)[^`]*`\*\* for [^\n]+\.\n\n((?:- [^\n]+\n)+)", readme, re.M)
+    for name, lines in blocks:
+        labels = [re.match(r"- \*\*([^*]+):\*\* \S", l).group(1) for l in lines.splitlines()]
+        assert labels == ["Reads", "Writes", "Told never to"], (name, labels)
+        assert name not in listed, f"/{name} twice"
+        listed.add(name)
     assert listed == _skills_that_exist(root)
     # every skill the page names anywhere as a command exists
     for name in set(re.findall(r"`/((?:ds-|datastack)[a-z0-9-]*)", _text(root, "README.md"))):
@@ -91,14 +96,14 @@ def test_what_the_readme_calls_planned_does_not_exist_and_carries_no_version_or_
     planned_skills = _table(_section(readme, "Skills"), "Skill")
     assert planned_skills, "the planned list"
     for row in planned_skills:
-        assert row[0].startswith("🗓"), row[0]
+        assert row[0].startswith("⏳"), row[0]
         for name in re.findall(r"`(ds-[a-z0-9-]+)`", row[0]):
-            assert name not in _skills_that_exist(root), f"{name} exists: it is not planned any more, move it to the skills table"
+            assert name not in _skills_that_exist(root), f"{name} exists: it is not planned any more, move it to the skills list"
             assert not (root / "skills-agents" / name).exists()
     for line in readme.splitlines():
-        if "🗓" in line and line.startswith("|"):
+        if "⏳" in line and line.startswith("|"):
             assert not re.search(r"\d", line), f"a planned row carries no version and no date: {line}"
-    assert "✅" not in _section(readme, "Skills"), "the status marks of the skills section are for what is planned; what exists is the table"
+    assert "✅" not in _section(readme, "Skills"), "the status marks of the skills section are for what is planned; what exists is the list above it"
 
 
 def test_the_seals_of_the_support_matrix_are_those_of_the_hosts_page(root):
@@ -119,11 +124,11 @@ def test_the_seals_of_the_support_matrix_are_those_of_the_hosts_page(root):
             # the mark follows the seal: available never for what was not run or installed, planned only for what is planned
             assert "✅" not in status or seal in ("full", "experimental"), status
             assert first_header != "Agent" or ("✅" in status) == (seal == "full"), f"an agent no session ran on carries no ✅: {status}"
-            assert ("🗓" in status) == (seal == "planned"), status
+            assert ("⏳" in status) == (seal == "planned"), status
             assert name not in {n for _, n in covered}, f"'{name}' twice"
             covered.add((match[0], name))
         for key, seal in theirs.items():
-            if seal == "not part of v0.0.1":
+            if seal == "not part of this release":
                 continue       # said in a sentence under the tables, checked below
             # a planned row of the hosts page names several stacks: each is a row of its own in the README
             wanted = [n.strip() for n in key.split(",")] if seal == "planned" else None
@@ -132,7 +137,8 @@ def test_the_seals_of_the_support_matrix_are_those_of_the_hosts_page(root):
                 assert len(got) == 1, f"docs/hosts.md has '{key}' ({seal}) and the README matrix has {got}"
             else:
                 assert got == sorted(wanted), f"planned in docs/hosts.md: {sorted(wanted)}; in the README: {got}"
-    assert "DuckDB" in readme and "not part of v0.0.1" in readme
+    assert "DuckDB" in readme and "not part of this release" in readme
+    assert not re.search(r"v\d+\.\d+\.\d+", _text(root, "README.md")), "the page names no release of its own: such a sentence is old at the next one (HQ, 2026-12-12)"
     # the line of the top that says what exists and what is planned names what the matrix marks, no more and no less
     top = _text(root, "README.md").split("\n## ")[0]
     line = re.search(r"\*\*Today:\*\* ([^.]+)\. \*\*Planned:\*\* ([^.(]+?) \(\[matrix\]\(#support-matrix\)\)\.", top)
@@ -145,7 +151,7 @@ def test_the_seals_of_the_support_matrix_are_those_of_the_hosts_page(root):
     for row in available:
         assert any(name in row for name in re.split(r", | and ", today)), f"a ✅ row the top does not name: {row}"
     assert [row[0] for row in agents if "✅" in row[1]] == [agent], f"the top says 'in {agent}'"
-    assert sorted(n.strip() for n in line.group(2).split(",")) == sorted(row[0] for row in stacks if "🗓" in row[1]), "the planned stacks of the top are the planned rows"
+    assert sorted(n.strip() for n in line.group(2).split(",")) == sorted(row[0] for row in stacks if "⏳" in row[1]), "the planned stacks of the top are the planned rows"
 
 
 def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
@@ -286,7 +292,8 @@ def _gif_info(data: bytes) -> tuple[int, int, int, float]:
 def test_the_demo_is_a_gif_of_the_asked_size_and_its_caption_says_how_it_was_made(root):
     """HQ, 2026-12-11: a GIF of 20 to 30 seconds of a real session, up to about 5 MB, in docs/assets/, right after
     the install block, where the HTML comment was; the wait may be sped up and the approval prompts hidden as long
-    as the caption says so. What the frames show is read by a person and by the independent check, not here."""
+    as the caption says so. What the frames show is read by a person and by the independent check, not here.
+    The caption is one sentence and also introduces the transcript under it: each caveat is said once (HQ, 2026-12-12)."""
     readme = _text(root, "README.md")
     assert readme.index("\n## Demo\n") == readme.index("\n## "), "the demo is the first section, right after the install block"
     demo = [l for l in _section(readme, "Demo").splitlines() if l.strip()]
@@ -296,11 +303,15 @@ def test_the_demo_is_a_gif_of_the_asked_size_and_its_caption_says_how_it_was_mad
     caption = demo[1]
     assert caption.startswith("*") and caption.endswith("*") and "real session" in caption
     assert "sped up" in caption and "approval prompts hidden" in caption, "what was done to the recording is said under it"
+    assert _section(readme, "Demo").count("fictional database of our test lab") == 1, "the caveat of the lab is said once"
+    assert demo[2].startswith("```"), "the transcript comes right under the caption, with no second introduction"
     data = (root / image.group(2)).read_bytes()
     width, height, frames, seconds = _gif_info(data)
     assert len(data) <= 5 * 1024 * 1024, f"{len(data)} bytes"
     assert 20 <= seconds <= 30, f"{seconds} s"
-    assert 700 <= width <= 1000 and height <= 800 and frames >= 20, (width, height, frames)
+    # twice the width the page shows it at, so a high-density screen does not stretch it (HQ, 2026-12-12: at 860 px it
+    # was blurred); the size and duration limits above did not move
+    assert 1600 <= width <= 1800 and height <= 1600 and frames >= 20, (width, height, frames)
 
 
 def test_every_link_of_the_readme_into_the_repository_exists(root):

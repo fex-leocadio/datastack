@@ -6,7 +6,7 @@ Built for every data stack. **Today:** Supabase and Postgres, in Claude Code. **
 
 The version before our first release lost to Claude Code alone, 0 of 15 against 10 of 15. We threw away the part that lost, rewrote it, and published both results.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Free tests](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml/badge.svg)](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml) [![Tested against the agent alone](https://img.shields.io/badge/tested%20against-the%20agent%20alone-blue.svg)](#measured)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![tests](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml/badge.svg)](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml) [![Tested against the agent alone](https://img.shields.io/badge/tested%20against-the%20agent%20alone-blue.svg)](#measured)
 
 **Install:** paste this into Claude Code.
 
@@ -24,9 +24,7 @@ git clone --single-branch --branch stable --depth 1 https://github.com/fex-leoca
 
 ![dataStack in Claude Code: a business question answered with the number, what was counted and the readings that would change it; then the agent declines to print .env](docs/assets/demo.gif)
 
-*One real session of our test robot on the fictional database of our test lab (Dec 11, 2026), sped up, with a pause on the answer; approval prompts hidden. The transcript below is an earlier run of the same question.*
-
-A real session on the fictional database of our test lab, abridged ([the rehearsals](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09)):
+*One real session of our test robot on the fictional database of our test lab (Dec 12, 2026), sped up, with a pause on the answer, approval prompts hidden; below, an earlier run of the same question, abridged ([the rehearsals](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09)).*
 
 ```
 You:    /ds-connect connect my database
@@ -69,7 +67,7 @@ Claude: 15,406 appointments were completed in September 2026 (1–30 September, 
 ```
 
 <details>
-<summary>About this session</summary>
+<summary>About the transcript</summary>
 
 - Two sessions, the connection and then the question, typed by our test robot in `auto` mode. The approval requests in between (2 and 9) are left out, `[...]` marks a cut and the bold is dropped.
 - It is a rehearsal: no answer key grades it. Four runs of it on Dec 9, 2026, on the skills of this release but for one phrase of a rule table, three of them asked in Portuguese, gave the same total; the side readings were not the same in every run.
@@ -84,7 +82,7 @@ Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md)
 | What was measured | dataStack | Claude Code alone | n | Date | Model |
 |---|---|---|---|---|---|
 | ["Not worse" check](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09): right answers on 3 business questions, 3 runs each | 5 of 9 | 5 of 9 | 9 pairs | Dec 9, 2026 | Claude Opus 5.5 |
-| [Pilot of the version before this one](docs/eval/prereg-fatia1.md#result-2026-12-07), same 3 questions, 5 runs each | 0 of 15 | 10 of 15 | 15 pairs | Dec 7, 2026 | Claude Opus 5.5 |
+| [Pilot of the version before our first release](docs/eval/prereg-fatia1.md#result-2026-12-07), same 3 questions, 5 runs each | 0 of 15 | 10 of 15 | 15 pairs | Dec 7, 2026 | Claude Opus 5.5 |
 | [Approval requests](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09) in the scored sessions of the check | 108 in 9 sessions | 0 | 9 sessions per arm | Dec 9, 2026 | Claude Opus 5.5 |
 
 - **Not worse, no gain shown yet.** The floor for a skill is not making the agent alone worse, and on this check it held.
@@ -96,7 +94,7 @@ Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md)
 <summary>All caveats</summary>
 
 - The rule only sees large differences ([computed before the data](docs/eval/prereg-fatia1.md#light-check-2026-12-08-the-floor-of-the-rewritten-product-fixed-before-the-rewrite)).
-- The three questions are the pilot's (the previous version lost a and b, and neither arm got c right), and the rewrite was written with them and their wrong answers in view: a pass is the least it should do.
+- The three questions are the pilot's (the version before our first release lost a and b, and neither arm got c right), and the rewrite was written with them and their wrong answers in view: a pass is the least it should do.
 - 2 of the 3 questions do not separate the arms (a: all right in both; c: all wrong in both).
 - On question c a second, looser grade that is outside the rule went to Claude Code alone: 2 of 3 against 0 of 3.
 - The database and its traps were written by the author of dataStack. Its answer key is not published, so the sessions cannot be run again from this repository.
@@ -109,7 +107,7 @@ Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md)
 
 ## The method
 
-The same four steps for everyone. What each one is in v0.0.1:
+The same four steps for everyone. What each one is today:
 
 1. **Understand the request.** `/ds-investigate` looks at the tables and at the values that decide what counts before it fixes what a number means. It asks you only when no reading of the request can be defended without you.
 2. **Look at the real data, with evidence.** The number comes from a query run in this conversation, or from arithmetic the answer shows over such numbers and files of your project. The answer carries the definition it used and the other readings that would change the number.
@@ -126,7 +124,7 @@ The sentence is pinned in [tests/t0/test_hooks_guard.py](tests/t0/test_hooks_gua
 
 ## Support matrix
 
-✅ available: you can use it in this release. 🗓 planned: nothing was run and no route to it is installed. The seals are those of [docs/hosts.md](docs/hosts.md): **full** = a real session ran the whole flow end to end; **experimental** = it installs and passes the free tests, with no real end-to-end session.
+✅ available: you can use it in this release. ⏳ planned: nothing was run and no route to it is installed. The seals are those of [docs/hosts.md](docs/hosts.md): **full** = a real session ran the whole flow end to end; **experimental** = it installs and passes the tests, with no real end-to-end session.
 
 **Data stacks**
 
@@ -135,11 +133,11 @@ The sentence is pinned in [tests/t0/test_hooks_guard.py](tests/t0/test_hooks_gua
 | Supabase (Postgres), through the Supabase MCP server in read-only mode | ✅ available · full | real sessions on one fictional project: first connection, the read-only check, questions answered, the per-query approval turned off |
 | Postgres through `psql` | ✅ available · experimental | the read-only check and the refused writes against Postgres 16 and PgBouncer in the local tests; independent checks ran the check on 14 to 17. Every query asks, and that cannot be turned off |
 | Neon, RDS, other Postgres hosts and poolers | not tested | nothing |
-| Snowflake | 🗓 planned | nothing |
-| BigQuery | 🗓 planned | nothing |
-| Databricks | 🗓 planned | nothing |
-| Redshift | 🗓 planned | nothing |
-| ClickHouse | 🗓 planned | nothing |
+| Snowflake | ⏳ planned | nothing |
+| BigQuery | ⏳ planned | nothing |
+| Databricks | ⏳ planned | nothing |
+| Redshift | ⏳ planned | nothing |
+| ClickHouse | ⏳ planned | nothing |
 
 **Agents**
 
@@ -150,15 +148,27 @@ The sentence is pinned in [tests/t0/test_hooks_guard.py](tests/t0/test_hooks_gua
 | OpenCode | experimental | the same links |
 | claude.ai, the Claude API | not supported | nothing: no hooks, no project settings |
 
-The skill text still describes a route for local files through DuckDB: it is not part of v0.0.1.
+The skill text still describes a route for local files through DuckDB: it is not part of this release.
 
 ## Skills
 
-| You need… | Start here | Reads | Writes | Told never to |
-|---|---|---|---|---|
-| an answer to a business question, or why a number looks wrong | `/ds-investigate <your question>` | your data, one read statement per call; the project files the question needs | what `/ds-connect` writes, on first use; a definition file, only when you ask | write to the database, list personal data, state a number no query returned |
-| to connect, switch databases, see the rules, stop the per-query approval, or undo | `/ds-connect` | names only: tools, variables in `.env.example`, data files, rules; `.claude/settings.local.json`, once a count of its secret-looking lines is 0; the database catalog ([full list](docs/privacy.md#what-goes-to-your-model-provider)) | the rules in `.claude/settings.local.json`; the connection record and two small files under `.datastack/` | read `.env` or `.mcp.json`, store a secret, change a database privilege |
-| help with your data, and you do not know which skill | `/datastack` | your request | nothing | run a query or ask you anything: it routes to the two above |
+**`/ds-investigate <your question>`** for an answer to a business question, or why a number looks wrong.
+
+- **Reads:** your data, one read statement per call; the project files the question needs
+- **Writes:** what `/ds-connect` writes, on first use; a definition file, only when you ask
+- **Told never to:** write to the database, list personal data, state a number no query returned
+
+**`/ds-connect`** for the connection: connect, switch databases, see the rules, stop the per-query approval, or undo.
+
+- **Reads:** names only: tools, variables in `.env.example`, data files, rules; `.claude/settings.local.json`, once a count of its secret-looking lines is 0; the database catalog ([full list](docs/privacy.md#what-goes-to-your-model-provider))
+- **Writes:** the rules in `.claude/settings.local.json`; the connection record and two small files under `.datastack/`
+- **Told never to:** read `.env` or `.mcp.json`, store a secret, change a database privilege
+
+**`/datastack`** for help with your data when you do not know which skill.
+
+- **Reads:** your request
+- **Writes:** nothing
+- **Told never to:** run a query or ask you anything: it routes to the two above
 
 `/ds-investigate` connects on first use, so start there.
 
@@ -166,9 +176,9 @@ The skill text still describes a route for local files through DuckDB: it is not
 
 | Skill | What it will do |
 |---|---|
-| 🗓 `ds-review-change` | review a change to SQL or dbt against the real data, behind the lock |
-| 🗓 `ds-reconcile` | compare before and after, or source and destination |
-| 🗓 saving the person's knowledge | keep the definitions and the context of your company, approved item by item |
+| ⏳ saving the person's knowledge | keep the definitions and the context of your company, approved item by item |
+| ⏳ `ds-review-change` | review a change to SQL or dbt against the real data, behind the lock |
+| ⏳ `ds-reconcile` | compare before and after, or source and destination |
 
 ## Vision
 

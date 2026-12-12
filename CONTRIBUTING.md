@@ -1,6 +1,6 @@
 # Contributing
 
-dataStack is experimental (v0.0.1). Issues and pull requests are welcome; this page says how the repository works so nothing surprises you.
+dataStack is experimental. Issues and pull requests are welcome; this page says how the repository works so nothing surprises you.
 
 ## How this repository works
 

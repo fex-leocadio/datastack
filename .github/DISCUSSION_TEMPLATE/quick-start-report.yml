@@ -10,7 +10,7 @@ body:
     attributes:
       label: dataStack version
       description: The first line of `./setup --status`, up to the version number.
-      placeholder: "0.0.1"
+      placeholder: "e.g. the number ./setup --status prints"
     validations:
       required: true
   - type: dropdown
@@ -24,7 +24,7 @@ body:
     id: stack
     attributes:
       label: Connection
-      options: ["Postgres through the Supabase MCP server", "Postgres through psql", "Postgres, another way (Neon, RDS, other)", "Something else (not supported in 0.0.1)"]
+      options: ["Postgres through the Supabase MCP server", "Postgres through psql", "Postgres, another way (Neon, RDS, other)", "Something else (not supported in this release)"]
     validations:
       required: true
   - type: dropdown

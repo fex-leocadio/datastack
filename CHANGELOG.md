@@ -2,6 +2,24 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.4 (2026-12-12)
+
+The README, as a visitor sees it. No skill, no hook and nothing of `./setup` changed.
+
+**What changed**
+
+- The demo GIF ([docs/assets/demo.gif](docs/assets/demo.gif)) was recorded again and is drawn at twice the scale (1719 by 1435 pixels, from 860 by 718), so a high-density screen does not blur it. It is one real session of our test robot on the fictional database of our test lab, recorded on 2026-12-12 on Claude Code 2.1.337 with dataStack 0.0.3 installed from `stable`. The session took 116 seconds and plays in 26: the wait is sped up, the answer is held on the screen for reading, and its 8 approval requests are not shown. Nothing the session printed was changed, but for 46 no-break spaces that are drawn as plain spaces.
+- Two things were settled before the recording, not edited out of it. The session's folder has a neutral name. And between the connection and the question Claude Code was opened 8 times in the session's fresh HOME, with no message: a new HOME shows a launch announcement on the start screen 3 times, then a promotion 3 times, and then neither (the last 2 of the 8).
+- README: the skills table is now a list, one block per skill, that fits a phone (the command, what it is for, and one line each for what it reads, writes and is told never to do); the GIF and the transcript share one caption, and the notes under the transcript are titled "About the transcript"; the two sentences that named v0.0.1 say "today" and "this release", and the seal of the file route in docs/hosts.md is "not part of this release"; [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/troubleshooting.md](docs/troubleshooting.md) follow, in the sentences that named v0.0.1 or that seal, and so does the quick-start report form; the pilot is "of the version before our first release" in the Measured table and its caveats; the list of planned skills was reordered; the mark of what is planned is ⏳; the badge of the tests reads "tests" (the workflow was renamed, its file was not), and the legend of the seals, here and in [docs/hosts.md](docs/hosts.md), says "passes the tests".
+- `.gitattributes` tells GitHub's language bar that the `.tmpl` files are Markdown.
+
+**What was measured**
+
+- Nothing new. The session of the GIF is a rehearsal: no answer key grades it. Its total, 15,406, is the one of the README's transcript.
+- Its side readings are not those of the session of the 0.0.3 GIF: this one says 3,112 completed appointments have only the older date field and that counting by UTC gives the same 15,406; that one said 3,114 and 15,408.
+- Two sessions were recorded. The first, with the launch announcement counted as seen in the HOME's configuration, also answered 15,406; its start screen showed the promotion, and it was not used.
+- Tests, run in the tree of this release on macOS: 615 static, 109 against a real Postgres, 21 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.3 (2026-12-12)
 
 Docs and the README test that goes with them. No skill, no hook and nothing of `./setup` changed.
