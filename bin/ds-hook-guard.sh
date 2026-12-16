@@ -61,7 +61,19 @@ ds_reads_mark() {
 # root of the repository (without it, `-- :/` or `-- ..` from a subfolder reads the root's file). A command that names
 # GIT_LITERAL_PATHSPECS or --recurse-submodules is not excused (the first turns the exclusions into plain names).
 #   ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
-# A recursive grep kept to the folder of this install (same day). A model looks for a recipe by name in the files of
+# Two holes closed on 2026-12-15, and the `-C` of git read. Each of the two only adds refusals: the command is cut
+# where it always was, and every simple command is still judged as before. (1) A `&` that is part of a redirection
+# (`2>&1`, `>&2`, `&>`) ends the simple command for this reader, and so does a substitution (`$(...)`, backquotes,
+# `<(...)`): the file named after it was left in a "command" with no reader (`cat 2>&1 .env` and `cat $(true) .env`
+# passed). What follows such a cut, and the first command inside a substitution, is now refused when it names one of
+# the files, whatever reads it (AFTER). (2) A backslash and a line break inside a word (`cat .e\` + line break +
+# `nv`): the line break was read as the end of the command, and the shell drops the pair. A command that holds the
+# pair is read twice, as it is written and with the pairs taken out (ds_shell_read), and is refused if either
+# reading is. (3) `git -C <folder> diff` with the two exclusions was refused: `-C` and one literal folder before the
+# subcommand are now read (the exclusions count from the top of whatever repository that folder is in). This is the
+# one thing that is let through and was not. A show, a diff or a log that prints the patch without the exclusions
+# is refused in every repository, as before.
+# A recursive grep kept to the folder of this install (2026-12-06). A model looks for a recipe by name in the files of
 # the skill it runs (`grep -rl postgres_verify "$HOME/.claude/skills/ds-connect/"`), which reads no file of the
 # project. That one shape is let through: `grep`, options that take no value from the next word, one pattern, and
 # targets that are each a whole word written from the root, from `~/` or from `$HOME/` with letters, digits, `.`, `_`
@@ -96,7 +108,7 @@ function adde(x) {
   EX = EX x
 }
 function add(x) { addn(x); adde(x) }
-function flush(    ex, w) {
+function flush(    ex, w, v) {
   if (PEND != "") { CUR = CUR PEND; PEND = "" }
   ex = EX; EX = ""
   # The grep kept to the install is excused only in a line whose every simple command starts with a word of a short
@@ -104,12 +116,18 @@ function flush(    ex, w) {
   w = ex; sub(/^ +/, "", w); sub(/ .*$/, "", w)
   if (EOFF || (w != "" && w !~ /^(grep|egrep|fgrep|true|false|cat|ls|head|tail|echo|wc|sort|uniq|cut|cd|pwd|test|printf)$/)) OWNBAD = 1
   EOFF = 0
-  if (WHY == "" && CUR != "") WHY = classify(CUR, ex)
+  if (WHY == "" && CUR != "") {
+    # What follows a substitution or the `&` of a redirection is still the command that came before it, which the
+    # cut hid: a name there is refused whatever reads it (`cat $(true) .env`). A redirection is not an argument.
+    v = CUR; gsub(/[0-9]*>+ *[^ ]*/, " ", v)
+    if (AFTER && v ~ ("(^|[ /:=])(" ENVN "[^ <>/]*|" MCPN ")([ <>]|$)")) WHY = "reads a file a skill must never read"
+    else WHY = classify(CUR, ex)
+  }
   CUR = ""; TAIL = ""
 }
-function command(text,    sc, sp, st, se, so) {                # a command inside the command
-  sc = CUR; sp = PEND; st = TAIL; se = EX; so = EOFF; CUR = ""; PEND = ""; TAIL = ""; EX = ""; EOFF = 0
-  scan(text); flush(); CUR = sc; PEND = sp; TAIL = st; EX = se; EOFF = so
+function command(text, subst,    sc, sp, st, se, so, sa) {     # a command inside the command; subst: it is a substitution
+  sc = CUR; sp = PEND; st = TAIL; se = EX; so = EOFF; sa = AFTER; CUR = ""; PEND = ""; TAIL = ""; EX = ""; EOFF = 0; AFTER = subst
+  scan(text); flush(); CUR = sc; PEND = sp; TAIL = st; EX = se; EOFF = so; AFTER = sa
 }
 # kind: s in single quotes, d in double quotes, x in double quotes that held a substitution, a in $'...'.
 # Word for word, a quoted text is %Q only when the shell hands it over as it is written and it cannot be an option:
@@ -117,7 +135,7 @@ function command(text,    sc, sp, st, se, so) {                # a command insid
 # pattern and read the project), no `$` inside double quotes, never $'...' (its escapes can spell a `-`). Any other
 # quoted text marks the command (X3), and nothing excuses it.
 function quoted(buf, wasc, kind) {
-  if (wasc) { command(buf); addn("%Q"); adde("%Q"); return }
+  if (wasc) { command(buf, 0); addn("%Q"); adde("%Q"); return }
   # One plain word in quotes is that word to the shell, glued to what stands beside it: 'grep', gr''ep and "git"
   # name the command (measured on 2026-12-06: `'grep' -r token .` passed and read the project with no prompt).
   # An empty text standing alone is still a word (the pattern of `grep -c "" .env`): NEXTC is what follows the quote.
@@ -150,7 +168,10 @@ function scan(t,    n, i, w, c, j, q, d, x, buf, depth, wasc, kind) {
     }
     if (index(";&|()`", c)) {                                  # `(`, a backquote and `&>` leave more of this command after the cut
       if (c == "(" || c == "`" || (c == "&" && substr(t, i + 1, 1) == ">")) adde(X3)
-      flush(); i++; continue
+      # $( <( >( open a substitution; `)` and a backquote close one (or open one); a `&` beside a `<` or a `>` is
+      # the `&` of a redirection (2>&1, >&2, &>file). After each, what comes next belongs to a command this cut hid.
+      x = (c == ")" || c == "`" || (c == "(" && TAIL ~ /[$<>]$/) || (c == "&" && (TAIL ~ /[<>]$/ || substr(t, i + 1, 1) == ">")))
+      flush(); AFTER = x; i++; continue
     }
     if (c == "#") {
       if (TAIL == "" || TAIL ~ / $/) { j = find(t, i, ";"); i = (j ? j : n + 1) } else { add(c); i++ }
@@ -185,9 +206,9 @@ function scan(t,    n, i, w, c, j, q, d, x, buf, depth, wasc, kind) {
           if (x == "(") depth++; else if (x == ")") { depth--; if (depth == 0) break }
           j++
         }
-        command(substr(t, i + 2, j - i - 2)); kind = "x"; i = j + 1; continue
+        command(substr(t, i + 2, j - i - 2), 1); kind = "x"; i = j + 1; continue
       }
-      if (d == "`") { j = find(t, i + 1, "`"); if (j == 0) j = n + 1; command(substr(t, i + 1, j - i - 1)); kind = "x"; i = j + 1; continue }
+      if (d == "`") { j = find(t, i + 1, "`"); if (j == 0) j = n + 1; command(substr(t, i + 1, j - i - 1), 1); kind = "x"; i = j + 1; continue }
       buf = buf d; i++
     }
     NEXTC = substr(t, i, 1); quoted(buf, wasc, kind)
@@ -212,7 +233,8 @@ function ownsearch(x,    opt, pat, tgt, n, w, i, list) {
 # Does this git command carry the two exclusions after `--` (see above)?
 function gitsafe(s) {
   if (s ~ /(^| )[^ :-][^ ]*:/) return 0              # <rev>:<path> names an object, and no pathspec limits it
-  return !GITLIT && s ~ /^ *git +(--no-pager +)?(grep|show|diff|log|whatchanged|reflog|diff-tree|diff-index|diff-files|format-patch|stash) / && s ~ (" -- (.* )?" X2 "E( |$)") && s ~ (" -- (.* )?" X2 "M( |$)")
+  # `-C <folder>` before the subcommand: the exclusions count from the top of whatever repository that folder is in
+  return !GITLIT && s ~ ("^ *git +(--no-pager +)?(-C +" GLIT " +(--no-pager +)?)?(grep|show|diff|log|whatchanged|reflog|diff-tree|diff-index|diff-files|format-patch|stash) ") && s ~ (" -- (.* )?" X2 "E( |$)") && s ~ (" -- (.* )?" X2 "M( |$)")
 }
 function classify(s, ex,    b, e, name, pn, readers, greps, git, gopt, patch, summary, lines, s2) {
   b = "(^| )(\\\\|[^ ]*/)?"; e = "([ <>]|$)"
@@ -271,6 +293,7 @@ BEGIN {
   EXE = ":(top,exclude,glob)**/.env*"; EXM = ":(top,exclude,glob)**/.mcp.json"
   RGREP = "is a recursive grep, which reads every file under its target, the files a skill must never read included"
 }
+BEGIN { GLIT = "[A-Za-z0-9._/][A-Za-z0-9._/-]*" }     # one folder, read after the quotes are gone: no variable but $PWD, no glob, no substitution, and it cannot be an option
 BEGIN { RS = sprintf("%c", 1); SQ = sprintf("%c", 39); SPECIAL = "[\\\\#\"$;&|()`" SQ "]"; DQSPECIAL = "[\\\\\"$`]"; HEREDOC = "(^|[^<])<<-?[ \t]*[A-Za-z_\"\\\\" SQ "][^ \t<;&|)]*" }
 # The whole command is one record. It is read span by span: a span ends with the line that opens a heredoc, and the
 # body of the heredoc is left out (data), unless a shell is fed with it, in which case it is a span of commands.
@@ -282,7 +305,13 @@ function span(s) {
 {
   t = $0; n = length(t)
   if (n > 100000) { print "is too long to be checked (" n " bytes; the limit is 100000)"; DONE = 1; exit }   # read time grows faster than the size
-  CUR = ""; PEND = ""; TAIL = ""; EX = ""; EOFF = 0; OWN = ""; WHY = ""; pos = 1; from = 1; until = ""
+  if (JOIN) {                                          # the second reading: every backslash and line break taken out, as the shell does
+    gsub(/\\\\/, X2, t); gsub(/\\\n/, "", t)              # (a backslash that another backslash escapes starts none: the pairs of backslashes are set aside first)
+    JU = ""; while ((JI = index(t, X2)) > 0) { JU = JU substr(t, 1, JI - 1) "\\\\"; t = substr(t, JI + 1) }   # put back by hand: split() of this awk also cuts at a line break
+    t = JU t
+    n = length(t)
+  }
+  CUR = ""; PEND = ""; TAIL = ""; EX = ""; EOFF = 0; OWN = ""; WHY = ""; pos = 1; from = 1; until = ""; AFTER = 0
   # What undoes an excuse, looked for with quotes and backslashes out of the way: a name that turns the exclusions into
   # plain names, and whatever changes what `grep`, `~` or `$HOME` mean in this command.
   bare2 = t; gsub(/["\\]/, "", bare2); gsub(SQ, "", bare2)
@@ -349,7 +378,7 @@ ds_own_folders() {
 }
 
 ds_shell_read() {
-  local n="$1" root="$2" out
+  local n="$1" root="$2" bs='\'
   # The program itself. A here-document bash could not create (no room for its temporary file) leaves it unset, and
   # awk runs an empty program with status 0 and no answer, which would read as "reads none of those files".
   case "${_DS_SHELL_READ_AWK:-}" in *'END { if (!DONE && OWN != "")'*) ;; *)
@@ -357,11 +386,25 @@ ds_shell_read() {
   case "$n" in *$'\001'*|*$'\002'*|*$'\003'*) DS_WHY="holds a control character, so what it reads cannot be checked"; return 0 ;; esac
   n="${n//\"\$PWD\"/.}"; n="${n//\"\$\{PWD\}\"/.}"; n="${n//\$PWD/.}"; n="${n//\$\{PWD\}/.}"
   if [ -n "$root" ]; then n="${n//\"$root\"/.}"; n="${n//"$root"/.}"; fi
+  _ds_shell_read_one "$n"
+  # A backslash and a line break: the shell drops the pair and the line goes on, so `cat .e\` + line break + `nv` is
+  # `cat .env`. The reading above took the line break for the end of a command. A second reading takes the pairs
+  # out (JOIN, in the program: bash 3.2 takes seconds to do it in a long command), and the command is refused if
+  # either reading is.
+  if [ -z "$DS_WHY" ]; then
+    case "$n" in *"$bs"$'\n'*) _ds_shell_read_one "$n" 1 ;; esac
+  fi
+  [ -n "$DS_WHY" ]
+}
+# One reading of one text; with a second argument, the reading with the line continuations taken out. It sets
+# DS_WHY: empty when the text reads none of those files.
+_ds_shell_read_one() {
+  local n="$1" out
   # A reader that dies read nothing, and a command nobody read is refused (a hook that denies and breaks denies): awk
   # missing, killed, or stopped by an error of its own. Until 2026-12-10 its empty answer was taken for "reads none of
   # those files" and the command went through (measured with an awk that dies at once: `cat .env` was not refused).
   # The program ends with status 0 on every path of its own.
-  out="$(printf '%s' "$n" | LC_ALL=C awk -v GITENV="${GIT_LITERAL_PATHSPECS:+1}" "$_DS_SHELL_READ_AWK")" || {
+  out="$(printf '%s' "$n" | LC_ALL=C awk -v GITENV="${GIT_LITERAL_PATHSPECS:+1}" -v JOIN="${2:-}" "$_DS_SHELL_READ_AWK")" || {
     DS_WHY="could not be checked (the program that reads it stopped with an error)"; return 0; }
   case "$out" in
     OWN$'\n'*)                                        # a recursive grep that names only folders that may be the install's
@@ -369,5 +412,4 @@ ds_shell_read() {
       if ds_own_folders "${out#*$'\n'}"; then DS_WHY=""; else DS_WHY="${out%%$'\n'*}"; fi ;;
     *) DS_WHY="$out" ;;
   esac
-  [ -n "$DS_WHY" ]
 }

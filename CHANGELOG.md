@@ -2,6 +2,26 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.5 (2026-12-16)
+
+The refusal of `git diff`, `git show` and `git log -p` now gives the command that runs, and three ways a file name was hidden from the hook are closed. The hook changed (`bin/ds-hook`, `bin/ds-hook-guard.sh`); no skill and nothing of `./setup` did.
+
+**What changed**
+
+- In a session that loaded a dataStack skill, a `git diff`, a `git show` or a `git log -p` without the two exclusions is refused in every repository, as before. The refusal used to give a search (`git grep` with the two exclusions). It now gives the diff itself, ready to run: `git diff -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'`, with the note that the same two exclusions work for `git show`, `git log -p` and `git format-patch`, and the form for a stash (`git stash show -p` takes no exclusions). [docs/troubleshooting.md](docs/troubleshooting.md) has the message.
+- `git -C <folder> diff` was refused even with the two exclusions. With `-C` and one literal folder before the subcommand it now runs; the exclusions count from the top of whatever repository that folder is in. It has the gaps the same command has without `-C` ([SECURITY.md](SECURITY.md#known-limits)).
+- Three forms that printed `.env` or `.mcp.json` and were not refused are now refused: a redirection between the reader and the name (`cat 2>&1 .env`), a name after a substitution (`cat $(true) .env`), and a backslash and a line break inside the name. Commands that read nothing are refused with them: one that names such a file after a substitution (`$(…)`, backquotes, `<(…)`) or a closing parenthesis, as the first command inside a substitution, or after the `&` of a redirection such as `2>&1` (`ls $(pwd)/.env`, `x=$(ls .env)`).
+- Nothing that was refused before is let through, but for `git -C` with the two exclusions: the hook cuts a command where it always did, and the three fixes only add refusals.
+- Found on the way, as old as the hook, and not closed; each is written in [SECURITY.md](SECURITY.md#known-limits): a git command with a substitution or a redirection that holds a `&` before its subcommand (`git 2>&1 diff`), a name behind `<>` or `>|`, a name glued to a substitution in double quotes, a `#` glued to a substitution (`cat $(true)# .env`), a split name after a comment line that ends in a backslash, a here-string fed to a shell, the lines after a `<<` in a comment, and, in a repository that tracks one of those files, `git status -v`, `git diff --check`, `git cat-file -p <id>` and a few more.
+
+**What was measured**
+
+- The first-run sentence of the README, in a fresh HOME that had no `~/.claude/skills`, no `~/.agents` and no `~/.datastack`, on Claude Code 2.1.337, started with no permission flag, which came up in `auto` mode: it installed 0.0.4 from `stable` in one turn of 23 seconds (32 seconds from the launch of Claude Code to the end of the turn), with one approval request (the host's, to read `./setup` before running it; auto mode accepted the three shell commands), and `/ds-investigate` was listed and loaded in that same session, with no `/reload-skills` and no restart. One run counts; one before it never reached the model (its login had expired).
+- 1,251,473 commands through the hook of 0.0.4 and through this one (the shell commands recorded in the Claude Code sessions of the maintainer's machine, the test battery, and seven families of generated ones): with the `git -C` line put back as it was, this hook lets through none that 0.0.4 refused. With the line, what it lets through and 0.0.4 did not is `git -C` with the two exclusions.
+- Two independent checks, each given the two versions of the hook and not the author's conclusion. The first found that a first version of these fixes let through commands that 0.0.4 refused, each printing the file (five families, such as `grep ''` followed by a backslash, a line break and ` .env`); the fixes were redone so that they only add refusals. The second found no such command over about 2.4 million generated ones, and ran 1,479 `git -C` commands beside their `cd` form in bash and zsh: none printed the content of a secret file.
+- The answer `ds-investigate` gives was not measured again: no skill changed.
+- Tests, run in the tree of this release on macOS: 618 static, 109 against a real Postgres, 25 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.4 (2026-12-12)
 
 The README, as a visitor sees it. No skill, no hook and nothing of `./setup` changed.

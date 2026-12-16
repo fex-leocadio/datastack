@@ -69,6 +69,8 @@ refuse_shell_read() {   # command root
   # the hooks' own state is not something a skill touches from the shell (the marker of the session lives there)
   case "$1" in *"$DS_HOOK_STATE"*|*".datastack/hooks"*) deny "this command names the folder where the checks of dataStack keep their state, so it was not run." ;; esac
   if ds_shell_read "$1" "$2"; then
+    # a diff, a show or a log is given the form that runs: the same command with the two exclusions (no folder before them: `.` would keep the diff to the current one)
+    case "$DS_WHY" in "prints what the files of a commit hold"*) deny "this command $DS_WHY, so it was not run. Put the two exclusions after -- and it runs: git diff -- $_DS_EXCL_ENV $_DS_EXCL_MCP (the same for git show, git log -p and git format-patch, with cd or -C too; for a stash: git diff 'stash@{0}^' 'stash@{0}' -- $_DS_EXCL_ENV $_DS_EXCL_MCP)" ;; esac
     case "$DS_WHY" in "could not be checked"*) deny "could not check what this command reads (awk, the program that reads it, is missing or stopped with an error), so it is refused. Put awk on PATH, or turn the hooks off with the installer's --no-hooks." ;; esac
     deny "this command $DS_WHY, so it was not run. List the files by name (git ls-files) and open the one you need with the file tool, or search with the two exclusions: git grep -n <pattern> -- . $_DS_EXCL_ENV $_DS_EXCL_MCP"
   fi

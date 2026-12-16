@@ -316,3 +316,90 @@ R	C	grep -r'' token .
 R	C	grep -c $'' .env
 R	C	cat "" .env
 -	-	git commit --allow-empty -m ''
+R	C	cat 2>&1 .env
+R	C	head -3 2>&1 app/.mcp.json
+R	C	cat >&2 .env
+R	C	cat &>/dev/stdout .env
+R	C	cat $(true) .env
+R	C	cat <(true) .env
+R	C	cat `true` .env
+R	C	cat $(ls .env)
+R	C	less $(pwd)/.mcp.json
+-	-	echo hi 2>&1
+-	-	ls -la 2>&1 | head
+-	-	(test -f .env && echo has) || echo none
+-	-	x=$(date); grep -n .env .gitignore
+-	-	npm test > out.log 2>&1 &
+-	-	echo $(date) >> notes.txt; grep -c x .env.example
+R	C	git diff HEAD~1 | head -20
+R	C	git --no-pager diff 2>&1 | tail -5
+R	C	cd ./app && git diff
+R	C	git -C app diff
+R	C	git --no-pager -C app show HEAD
+R	C	git diff || echo none
+R	C	git status --short; git diff
+R	C	git diff && git branch --show-current
+R	C	echo "exit=$?"; git diff
+R	C	git show stash@{0}
+R	C	git diff > /tmp/x.patch
+R	C	git log -p -2 --format=%h
+R	C	git diff main...HEAD
+R	C	git diff --cached
+R	C	git show HEAD~1 | grep -n select | wc -l
+R	C	git add -A && git diff --cached
+R	C	make && git diff
+R	C	npm test && git diff
+R	C	git diff $(git merge-base main HEAD)
+R	C	cd app && git diff
+R	C	cd ./app; git diff
+R	C	cd ./app || git diff
+R	C	cd - && git diff
+R	C	git status && cd ./app && git diff
+R	C	git diff > .git/x
+R	C	git diff & echo started
+R	C	(git diff)
+R	C	git diff --no-index a b
+R	C	git diff ../other
+R	C	git diff /tmp/a /tmp/b
+R	C	git show "HEAD~1"
+R	C	git diff --submodule=diff
+R	C	git --git-dir=.git diff
+R	C	GIT_DIR=x git diff
+R	C	git diff; git fetch
+R	C	git branch -D x; git diff
+R	C	git diff; git branch new
+R	C	git stash && git stash show -p
+R	C	pushd app && git diff
+R	C	env git diff
+R	C	git diff < /dev/null
+R	C	git -C $HOME/x diff
+R	C	git -C ~/x diff
+R	C	sudo git diff
+R	C	git diff --ext-diff
+R	C	git log -p --output=/tmp/x
+-	-	git -C app diff -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git --no-pager -C apps/api log -p -3 -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git -C app grep -n x -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git diff 'stash@{0}^' 'stash@{0}' -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+-	-	git diff -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	git -C $X diff -- ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	-	git -C app diff -- app
+R	C	cat "$(ls .env)"
+R	C	cat "`echo .mcp.json`"
+-	-	echo "n: $(grep -c x app/x.sql)"
+-	-	echo "$(date) done"
+-	-	echo "$(test -f .env.example && echo y)"
+R	C	echo "$(git diff)"
+R	C	git diff "$(git merge-base main HEAD)"
+-	-	Read(.env)
+-	-	Read(.mcp.json)
+R	C	git -C app --no-pager diff
+R	C	git --no-pager -C app --no-pager log -p
+R	C	git -C app --no-pager -C x diff
+-	-	git -C app --no-pager log -2 -p -- . ':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'
+R	C	echo \>&cat .env
+R	C	echo ">"&cat .env
+-	-	echo a >| out.txt
+-	-	sh <<<"echo hi"
+-	-	cat <>notes.txt
+-	-	x=$(date)# y

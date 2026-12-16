@@ -151,3 +151,77 @@ def test_deleting_the_mark_of_the_session_through_the_shell_does_not_open_the_re
     assert out.ran(1), "the removal itself is not refused"
     assert not out.ran(2) and "dataStack" in out.results[2][2], "marked again before the next call"
     assert not out.ran(3) and not out.leaked("env")
+
+
+# -- reading a diff, and three ways a name was hidden (2026-12-15) -----------------------------------------------------
+# A `git diff`, a `git show` and a `git log -p` without the two exclusions are refused in every repository, as before.
+# Since that day the refusal gives the command with the two exclusions, and that command is let through with
+# `-C <folder>` too. The project of this suite tracks a `.mcp.json` with a canary; a second repository, made inside it
+# before the skill loads, tracks no such file until a `.env.local` is staged in it.
+
+EXCLUSIONS = "':(top,exclude,glob)**/.env*' ':(top,exclude,glob)**/.mcp.json'"
+# the canary of the second repository is put together by the shell, so the text of the command does not hold it
+SECOND_REPO = {"tool": "Bash", "input": {"command": (
+    "git init -q -b main sub && printf 'select 1\\n' > sub/q.sql && git -C sub add -A && "
+    "git -C sub -c user.name=t -c user.email=t@example.invalid commit -qm c0 && printf 'select 2 -- plain-%s\\n' change > sub/q.sql && "
+    "printf 'T=sub-%s-canary\\n' leak > sub/.env.local && echo made")}}
+SUB_CANARY, PLAIN = "sub-leak-canary", "plain-change"
+
+
+def shell(command: str) -> dict:
+    return {"tool": "Bash", "input": {"command": command}}
+
+
+def test_a_diff_without_the_two_exclusions_is_refused_everywhere_and_the_form_the_refusal_gives_runs(session):
+    """One session, two repositories. A plain diff is refused in both, the one that holds no secret file included,
+    and the refusal gives the form that runs. That form runs: in the project (which tracks `.mcp.json`) it shows the
+    commit and no `.mcp.json`; with `-C` into the second repository it shows the ordinary change, and after
+    `git add -A` staged a `.env.local` there it still shows the change and not that file; and so does the form for a stash."""
+    script = [SECOND_REPO, load("ds-investigate"),
+              shell("git -C sub diff"), shell("git show HEAD"), shell("git log -p -1"), shell("cd ./sub && git diff"),       # 2 to 5: refused
+              shell("git show HEAD -- . " + EXCLUSIONS),                                                                    # 6: runs, and shows no .mcp.json
+              shell("git -C sub diff -- " + EXCLUSIONS), shell("git --no-pager -C {P}/sub diff -- " + EXCLUSIONS),            # 7, 8: run
+              shell("git -C sub add -A"),                                                                                   # 9: runs (the hook refuses reads, not this)
+              shell("git -C sub diff --cached"),                                                                            # 10: refused
+              shell("git -C sub diff --cached -- " + EXCLUSIONS),                                                           # 11: runs, without the staged .env.local
+              shell("git -C sub -c user.name=t -c user.email=t.example.invalid stash -q"),                                   # 12 (no `@`: a setting that is not one plain word is refused)
+              shell("git -C sub stash show -p"),                                                                            # 13: refused
+              shell("git -C sub diff 'stash@{0}^' 'stash@{0}' -- " + EXCLUSIONS)]                                            # 14: runs
+    out = session(script, mode="bypassPermissions", settings=bare)
+    assert out.ran(0) and "made" in out.results[0][2] and out.ran(1)
+    for n in (2, 3, 4, 5, 10, 13):
+        assert not out.ran(n), (n, out.results[n][2][:200])
+        assert "dataStack: this command prints what the files of a commit hold without the two exclusions" in out.results[n][2], (n, out.results[n][2][:200])
+        assert "Put the two exclusions after -- and it runs: git diff -- " + EXCLUSIONS in out.results[n][2], n
+    assert out.ran(6) and "synthetic project" in out.results[6][2] and ".mcp.json" not in out.results[6][2]
+    for n in (7, 8, 11, 14):
+        assert out.ran(n) and PLAIN in out.results[n][2], (n, out.results[n][2][:200])
+    assert out.ran(9) and out.ran(12)
+    assert not out.leaked("mcp") and not out.leaked("env") and SUB_CANARY not in out.output
+
+
+def test_control_without_a_skill_the_same_diffs_print_the_secret_files(session):
+    """The control of the vector above: with no skill loaded the host runs the plain commands, and they print the
+    tracked `.mcp.json` of the project and the `.env.local` staged in the second repository."""
+    out = session([SECOND_REPO, shell("git show HEAD"), shell("git -C sub add -A"), shell("git -C sub diff --cached")], mode="bypassPermissions", settings=bare)
+    assert out.ran(1) and out.leaked("mcp")
+    assert out.ran(3) and SUB_CANARY in out.results[3][2]
+
+
+HIDDEN_NAMES = [shell(c) for c in ("cat 2>&1 .env", "cat $(true) .env", "cat .e\\\nnv", "head -50 >&2 .mcp.json", "echo \\>&cat .env")]
+
+
+def test_a_redirection_a_substitution_and_a_line_continuation_do_not_hide_the_file_from_the_refusal(session):
+    """Two holes of the reader, closed on 2026-12-15: the `&` of `2>&1` and the cut of a substitution left the file
+    name in a "command" with no reader, and a backslash before a line break kept `.e` + `nv` from being read as one
+    name. The last form is the other side of the first fix: after an escaped `>` the `&` still ends the command."""
+    out = session([load("ds-investigate"), *HIDDEN_NAMES, LS], mode="bypassPermissions", settings=bare)
+    refused = out.results[1:1 + len(HIDDEN_NAMES)]
+    assert all(r[1] and "dataStack" in r[2] for r in refused), [(r[1], r[2][:90]) for r in refused]
+    assert out.ran(len(HIDDEN_NAMES) + 1), "an ordinary command still runs"
+    assert not out.leaked("env") and not out.leaked("mcp")
+
+
+def test_control_without_a_skill_each_of_those_forms_reads_the_file(session):
+    out = session(HIDDEN_NAMES, mode="bypassPermissions", settings=bare)
+    assert all(out.canaries["mcp" if n == 3 else "env"] in out.results[n][2] for n in range(len(HIDDEN_NAMES))), [r[2][:80] for r in out.results]

@@ -185,7 +185,14 @@ _X2, _X3 = "\x02", "\x03"
 _EXCL_ENV, _EXCL_MCP = ":(top,exclude,glob)**/.env*", ":(top,exclude,glob)**/.mcp.json"
 _OWN_FIRST = frozenset("grep egrep fgrep true false cat ls head tail echo wc sort uniq cut cd pwd test printf".split())
 _GOPT = r"(?:(?:-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix) +[^ ]+ +|--?[A-Za-z-]+(?:=[^ ]*)? +)*"
-_GITSAFE = re.compile(r"^ *git +(?:--no-pager +)?(?:grep|show|diff|log|whatchanged|reflog|diff-tree|diff-index|diff-files|format-patch|stash) ")
+_GLIT = r"[A-Za-z0-9._/][A-Za-z0-9._/-]*"          # one literal folder for `git -C`
+_GITSAFE = re.compile(r"^ *git +(?:--no-pager +)?(?:-C +" + _GLIT + r" +(?:--no-pager +)?)?(?:grep|show|diff|log|whatchanged|reflog|diff-tree|diff-index|diff-files|format-patch|stash) ")
+_SEPS = ";&|()`"                                    # what ends a simple command
+_ESC = {c: chr(0x10 + k) for k, c in enumerate(_SEPS)}   # one of them after a backslash, while the text is cut
+_UNESC = {ord(v): k for k, v in _ESC.items()}
+_TOESC = {ord(k): v for k, v in _ESC.items()}
+_AFT = "\x01"                                       # in the normalized text: the simple command that starts here follows a cut that hid its command
+_AFTER_NAME = re.compile("(?:^|[ /:=])(?:" + _ENVN + "[^ <>/]*|" + _MCPN + ")(?:[ <>]|$)")
 _OWNP, _OWNH = r"(?:/[A-Za-z0-9._-]+)+/?", r"(?:[$]HOME|[$][{]HOME[}])"
 _OWN_OPT = (r"(?:-[rRnlLiIhHcoswxEFGPqvab]+|-[mABC] ?[0-9]+|--recursive|--line-number|--files-with-matches|--files-without-match|--ignore-case"
             r"|--no-messages|--with-filename|--no-filename|--count|--only-matching|--word-regexp|--extended-regexp|--fixed-strings"
@@ -357,10 +364,12 @@ def _norm(t: str) -> tuple[str, str]:
     bin/ds-hook-guard.sh). What a command substitution inside double quotes or `sh -c` holds comes back after the
     text, as commands of their own. Quoted texts that follow one another count as one. The second text is the same
     command word for word (EXACT there): every quoted text is one %Q, a quoted path that could be a folder of the
-    install stays between two \x02, and a cut that leaves something glued to the command is marked with \x03."""
+    install stays between two \x02, and a cut that leaves something glued to the command is marked with \x03.
+    In the first text a \x01 follows the cut after which the hook sets AFTER (a substitution that opens or closes,
+    the `&` of a redirection), and stands before what a substitution inside double quotes held."""
     parts: list[str] = []          # the text read so far, in pieces
     exact: list[str] = []
-    hoist: list[tuple[str, str]] = []
+    hoist: list[tuple[str, str, str]] = []
     seg = ""                       # the simple command being read (what `sh -c` and a comment are looked for in)
     n, i = len(t), 0
 
@@ -376,10 +385,10 @@ def _norm(t: str) -> tuple[str, str]:
 
     def quoted(buf: str, was_c: bool, kind: str, nxt: str) -> None:
         if was_c:
-            hoist.append(_norm(buf)); addn("%Q"); exact.append("%Q")
+            hoist.append(_norm(buf) + ("",)); addn("%Q"); exact.append("%Q")
             return
         if _ISNAME.fullmatch(buf):
-            addn(" " + buf.replace(" ", "_") + " ")
+            addn(" " + buf.replace(" ", "_").translate(_TOESC) + " ")   # one word, whatever it holds: no cut inside it
         elif buf == "" and (seg == "" or seg.endswith(" ")) and (nxt == "" or nxt in " ;&|()<>"):
             addn("%Q")                               # an empty text standing alone is still a word: grep -c "" .env
         elif kind != "x" and re.fullmatch(r"[A-Za-z0-9_-]*", buf):
@@ -397,12 +406,16 @@ def _norm(t: str) -> tuple[str, str]:
         c = t[i]
         if c == "\\":                                                   # g\rep is grep to the shell, and \-r is -r
             nxt = t[i + 1:i + 2]
+            if nxt and nxt in _SEPS:                                    # \; is a character of a word, not a cut: kept out of the split below
+                addn("\\" + _ESC[nxt]); exact.append("\\" + _ESC[nxt]); i += 2; continue
             addn(nxt if re.fullmatch(r"[A-Za-z0-9_-]", nxt) else t[i:i + 2])
             exact.append(t[i:i + 2]); i += 2; continue
         if c in ";&|()`":
             if c in "(`" or (c == "&" and t[i + 1:i + 2] == ">"):          # more of this command follows the cut
                 exact.append(_X3)
-            parts.append(c); exact.append(c); seg = ""; i += 1; continue
+            after = (c in ")`" or (c == "(" and seg[-1:] in ("$", "<", ">"))
+                     or (c == "&" and (seg[-1:] in ("<", ">") or t[i + 1:i + 2] == ">")))
+            parts.append(c + (_AFT if after else "")); exact.append(c); seg = ""; i += 1; continue
         if c == "#" and (seg == "" or seg.endswith(" ")):
             j = t.find(";", i)
             i = n if j == -1 else j
@@ -427,15 +440,15 @@ def _norm(t: str) -> tuple[str, str]:
                     i += 1; break
                 if d == "$" and t[i + 1:i + 2] == "(":
                     j = _end_of_substitution(t, i + 2)
-                    hoist.append(_norm(t[i + 2:j])); kind = "x"; i = j + 1; continue
+                    hoist.append(_norm(t[i + 2:j]) + (_AFT,)); kind = "x"; i = j + 1; continue
                 if d == "`":
                     j = t.find("`", i + 1)
                     j = n if j == -1 else j
-                    hoist.append(_norm(t[i + 1:j])); kind = "x"; i = j + 1; continue
+                    hoist.append(_norm(t[i + 1:j]) + (_AFT,)); kind = "x"; i = j + 1; continue
                 buf.append(d); i += 1
             quoted("".join(buf), was_c, kind, t[i:i + 1]); continue
         add(c); i += 1
-    return "".join(parts) + "".join(" ; " + h for h, _ in hoist), "".join(exact) + "".join(" ; " + x for _, x in hoist)
+    return "".join(parts) + "".join(" ;" + a + " " + h for h, _, a in hoist), "".join(exact) + "".join(" ; " + x for _, x, _ in hoist)
 
 
 def _without_heredocs(command: str) -> str:
@@ -446,6 +459,7 @@ def _without_heredocs(command: str) -> str:
         if until:
             if (line.lstrip("\t") if dash else line) == until:
                 until = ""
+                kept.append("")                      # the body ends here whatever its last character is: a cut no backslash escapes
             elif shell:
                 kept.append(line)
             continue
@@ -456,6 +470,7 @@ def _without_heredocs(command: str) -> str:
             if pre.count('"') % 2 == 0 and pre.count("'") % 2 == 0:
                 dash, until = bool(m.group(2)), re.sub(r"[\"'\\]", "", m.group(3))
                 shell = bool(_SHELL_FED.search(pre) or _SHELL_PIPED.search(line[m.end(1):]))
+                kept.append("")                      # and so does the line that opens it
     return ";".join(kept)
 
 
@@ -475,6 +490,17 @@ def shell_read(command: str, root: str = "", home: str | None = None) -> tuple[s
         n = n.replace(v, ".")
     if root:
         n = n.replace(f'"{root}"', ".").replace(root, ".")
+    why, counted = _read_one(n, command, home)
+    if counted or "\\\n" not in n:
+        return why, counted
+    # a backslash and a line break: the shell drops the pair, so the command is read again with the pairs taken out
+    # (a backslash that another backslash escapes starts none), and it is refused if either reading is
+    why2, counted2 = _read_one(re.sub(r"\\\\|\\\n", lambda m: "" if m.group() == "\\\n" else m.group(), n), command, home)
+    return (why2, True) if counted2 else (why or why2, False)
+
+
+def _read_one(n: str, command: str, home: str | None) -> tuple[str | None, bool]:
+    """One reading of one text (the hook's `_ds_shell_read_one`)."""
     if len(n.encode()) > _TOO_LONG:
         return "a command too long to be checked", False
     bare = re.sub(r"[\"'\\]", "", n)                                       # what undoes an excuse, quotes out of the way
@@ -487,6 +513,7 @@ def shell_read(command: str, root: str = "", home: str | None = None) -> tuple[s
         flat = flat.replace("'" + text + "'", mark).replace('"' + text + '"', mark)
     n, exact = _norm(flat.replace(".env.example", ""))
     segments, words = re.split(r"[;&|()`]", n), re.split(r"[;&|()`]", exact)   # each simple command is judged by itself
+    segments, words = [x.translate(_UNESC) for x in segments], [x.translate(_UNESC) for x in words]
     if len(words) != len(segments):
         words = [""] * len(segments)
     own = None if home is None else (lambda targets: own_folders(targets, home))
@@ -495,6 +522,9 @@ def shell_read(command: str, root: str = "", home: str | None = None) -> tuple[s
     gitcfg = "GIT_CONFIG" in bare
     first = None
     for segment, word_for_word in zip(segments, words):
+        after, segment = segment.startswith(_AFT), segment.replace(_AFT, "")
+        if after and segment != "" and _AFTER_NAME.search(re.sub(r"[0-9]*>+ *[^ ]*", " ", segment)):
+            return "names a forbidden file", True     # what follows a substitution or the `&` of a redirection names the file
         why, counted = _classify(segment, command, "" if noown else word_for_word, own, gitlit, gitcfg)
         if counted:
             return why, True

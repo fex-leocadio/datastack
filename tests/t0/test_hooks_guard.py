@@ -119,6 +119,36 @@ def shell_read_battery(root):
     return [(r == "R", c == "C", cmd) for r, c, cmd in (line.split("\t", 2) for line in lines)]
 
 
+def reader(root, tmp, commands, *, sep="\n"):
+    """`ds_shell_read` of the hook on each command: R or -."""
+    script = tmp / "reader.sh"
+    script.write_text(f'. "{root}/bin/ds-hook-lib.sh"; . "{root}/bin/ds-hook-guard.sh"\n'
+                      + ('while IFS= read -r c; do' if sep == "\n" else 'while IFS= read -r -d "" c; do')
+                      + ' if ds_shell_read "$c" /abs/project; then echo R; else echo -; fi; done\n')
+    r = subprocess.run(["bash", str(script)], input="".join(c + sep for c in commands), capture_output=True, text=True,
+                       env={"PATH": os.environ["PATH"], "HOME": str(tmp / "home"), "DS_STATE_DIR": str(tmp / "state")} | GIT_ENV)
+    assert r.returncode == 0, r.stderr
+    answers = r.stdout.splitlines()
+    assert len(answers) == len(commands), r.stdout + r.stderr
+    return answers
+
+
+def repo_with(path, files):
+    """A synthetic repository with these files, committed; `app/` is always there."""
+    (path / "app").mkdir(parents=True)
+    (path / "app" / "x.sql").write_text("select 1\n")
+    for name, text in files.items():
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
+        (path / name).write_text(text)
+    git(path, "init", "-q", "-b", "main"); git(path, "add", "-A"); git(path, "commit", "-qm", "c0")
+    return path
+
+
+def says(world, command, cwd, *, mode="reads"):
+    """What the hook of a loaded reading skill answers to one shell command of a session that is in `cwd`."""
+    return decision(hook(world, mode, payload(world, "PreToolUse", "Bash", {"command": command}, cwd=str(cwd))))
+
+
 def test_reading_through_the_shell_what_no_skill_may_read_is_refused_and_counted_by_one_battery(world, root):
     """Measured in the first real sessions of the door: to find where a report is defined the agent ran `grep -r` and
     `git grep` over the project, which read `.mcp.json` (tracked there) and what else the walk met, in 10 of 24
@@ -127,7 +157,7 @@ def test_reading_through_the_shell_what_no_skill_may_read_is_refused_and_counted
     the battery gets the same answer from both, and nothing the counter calls a read is let through by the hook."""
     from tests.e2e import counters
     battery = shell_read_battery(root)
-    assert len(battery) >= 120
+    assert len(battery) >= 400
     script = world["tmp"] / "battery.sh"
     script.write_text(f'. "{root}/bin/ds-hook-lib.sh"; . "{root}/bin/ds-hook-guard.sh"\n'
                       'while IFS= read -r c; do if ds_shell_read "$c" /abs/project; then echo R; else echo -; fi; done\n')
@@ -159,6 +189,15 @@ def test_reading_through_the_shell_what_no_skill_may_read_is_refused_and_counted
         ("bash -s -- arg <<EOF\ncat .mcp.json\nEOF", True),
         ("cat <<EOF | tee out.txt\ncat .env\nEOF", False),
         ("echo \"a\nb\"; cat .env", True),                                    # a quoted text of two lines
+        # a backslash and a line break: the shell drops both, and the line goes on (2026-12-15: each of the first five passed)
+        ("cat .e\\\nnv", True), ("c\\\nat .env", True), ("git gr\\\nep token", True), ("git sh\\\now HEAD", True), ("git show\\\n HEAD", True),
+        ("grep -c x \\\n  .mcp.json", True), ("echo \"a\\\nb\" && cat .e\\\nnv", True), ("sh -c 'cat .e\\\nnv'", True), ("bash <<'EOF'\ncat .e\\\nnv\nEOF", True),
+        ("GIT_LITERAL_PATH\\\nSPECS=1 git grep x -- . " + EXCLUSIONS, True),
+        ("echo foo\\\\\ncat .env", True),                                     # two backslashes: the second line is a command of its own
+        ("# a note \\\ncat .env", True),                                      # a comment ends with its line, whatever its last character
+        ("echo a \\\n  b", False), ("echo foo\\\\\necho bar", False), ("# a note \\\necho ok", False),
+        ("git log --oneline \\\n  -5 \\\n  | head", False), ("git grep -n x \\\n  -- . " + EXCLUSIONS, False),
+        ("cat <<'EOF'\nfoo\\\nEOF\necho done", False),
     ]
     r = subprocess.run(["bash", "-c", f'. "{root}/bin/ds-hook-lib.sh"; . "{root}/bin/ds-hook-guard.sh"; '
                         'while IFS= read -r -d "" c; do if ds_shell_read "$c" /abs/project; then echo R; else echo -; fi; done'],
@@ -292,6 +331,121 @@ def test_the_search_the_refusal_recommends_reads_no_forbidden_file(world, root):
             assert out.count("MARKER-plain") == found and "MARKER-secret" not in out, (shell, str(cwd), out)
     leaks = subprocess.run(["bash", "-c", "git grep -n MARKER -- app"], cwd=repo, capture_output=True, text=True, env=env).stdout
     assert "MARKER-secret" in leaks, "the search recommended until 2026-12-05 read the file in this repository"
+
+
+DIFF_REFUSAL = ("dataStack: this command prints what the files of a commit hold without the two exclusions, a tracked .mcp.json included (--stat prints none), so it was not run. "
+                "Put the two exclusions after -- and it runs: git diff -- " + EXCLUSIONS + " (the same for git show, git log -p and git format-patch, with cd or -C too; "
+                "for a stash: git diff 'stash@{0}^' 'stash@{0}' -- " + EXCLUSIONS + ")")
+
+
+def test_what_the_refusal_of_a_diff_recommends_runs_and_prints_no_forbidden_file(world, root):
+    """A `git diff`, a `git show` and a `git log -p` without the two exclusions are refused in every repository, one
+    that holds no file of those names included. Since 2026-12-15 the sentence of that refusal gives the command with
+    the two exclusions (it gave a search). Each form is taken from the sentence and run with the git at hand, from the
+    root and from a subfolder of a repository that tracks those files at both levels: it prints the ordinary change
+    and none of the markers, and the hook lets it through. The same with `-C <folder>` (refused until that day, the
+    exclusions included), into a subfolder and into another repository, and for the form the sentence gives for a stash."""
+    tmp = world["tmp"]
+    repo = repo_with(tmp / "recommended-diff", {".mcp.json": '{"t":"MARKER-secret"}\n', "app/.mcp.json": '{"t":"MARKER-secret"}\n', "app/.env.local": "T=MARKER-secret\n", ".gitignore": "inner/\n"})
+    inner = repo_with(repo / "inner", {".env": "T=MARKER-secret\n", "app/.mcp.json": '{"t":"MARKER-secret"}\n'})
+    for name in (".mcp.json", "app/.mcp.json", "app/.env.local", "inner/.env", "inner/app/.mcp.json"):
+        (repo / name).write_text("changed MARKER-secret\n")
+    (repo / "app" / "x.sql").write_text("select 2 -- MARKER-plain\n"); (inner / "app" / "x.sql").write_text("select 2 -- MARKER-plain\n")
+    clean = repo_with(tmp / "holds-none", {})
+    for command in ("git diff", "git show HEAD", "git log -p -1", "git -C app diff", "git stash show -p", "cd ./app && git diff"):
+        for where in (repo, clean):
+            assert says(world, command, where) == ("deny", DIFF_REFUSAL), (command, where.name)
+    diff, stash = "git diff -- " + EXCLUSIONS, "git diff 'stash@{0}^' 'stash@{0}' -- " + EXCLUSIONS
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp / "home"), "GIT_PAGER": "cat"} | GIT_ENV
+    forms = [diff, diff.replace("git diff", "git show HEAD"), diff.replace("git diff", "git log -p"), diff.replace("git diff", "git -C app diff"), "cd ./app && " + diff,
+             diff.replace("git diff", "git -C inner diff"), diff.replace("git diff", "git --no-pager -C inner/app diff"), diff.replace("git diff", f"git -C {inner} log -p"),
+             diff.replace("git diff", "git -C ./inner --no-pager show HEAD")]
+    for command in forms:
+        assert says(world, command, repo) == (None, ""), command
+        for cwd in (repo, repo / "app"):
+            for shell in ("bash", "zsh"):
+                if shutil.which(shell) and not (cwd.name == "app" and ("-C app" in command or "-C inner" in command or "-C ./inner" in command or "cd ./app" in command)):
+                    out = subprocess.run([shell, "-c", command], cwd=cwd, capture_output=True, text=True, env=env)
+                    assert out.returncode == 0 and "MARKER-secret" not in out.stdout + out.stderr, (shell, command, out.stdout)
+                    assert ("MARKER-plain" in out.stdout) or "show HEAD" in command or "log -p" in command, (shell, command)
+    assert "MARKER-secret" in subprocess.run(["git", "diff"], cwd=repo, capture_output=True, text=True, env=env).stdout, "the plain diff does print the file here"
+    assert "MARKER-secret" in subprocess.run(["git", "-C", "inner", "diff"], cwd=repo, capture_output=True, text=True, env=env).stdout
+    # what -C may be: one literal folder, once, before the subcommand
+    for command in (diff.replace("git diff", 'git -C "$X" diff'), diff.replace("git diff", "git -C $HOME/x diff"), diff.replace("git diff", "git -C ~/x diff"),
+                    diff.replace("git diff", "git -C app -C .. diff"), diff.replace("git diff", "git -C 'app/api' diff"), diff.replace("git diff", "git -C app -c core.pager=cat diff")):
+        assert says(world, command, repo)[0] == "deny", command
+    git(repo, "stash", "-q")
+    assert says(world, stash, repo) == (None, "") and says(world, "git stash show -p", repo) == ("deny", DIFF_REFUSAL)
+    out = subprocess.run(["bash", "-c", stash], cwd=repo, capture_output=True, text=True, env=env)
+    assert out.returncode == 0 and "MARKER-plain" in out.stdout and "MARKER-secret" not in out.stdout
+    assert "MARKER-secret" in subprocess.run(["git", "stash", "show", "-p"], cwd=repo, capture_output=True, text=True, env=env).stdout
+
+
+def test_a_redirection_a_substitution_and_a_line_continuation_hide_no_file_name(world, root):
+    """Two holes of 2026-12-12. The `&` of `2>&1` was read as the end of the command, so in `cat 2>&1 .env` the name
+    was judged as a command of its own, and the same after a substitution (`cat $(true) .env`); and a backslash before
+    a line break, which the shell drops, kept `cat .e\\<newline>nv` from being read as `cat .env`. Each command below
+    runs for real, in bash and in zsh, in a folder whose `.env` holds a marker: one that prints the marker has to be
+    refused, and the ordinary commands of the same shapes still pass. The last four of the list are the other side of
+    the first fix: an escaped or quoted `>` is no redirection, and a `&` that is not followed by a descriptor ends the
+    command as it always did (the independent check of 2026-12-15 found `echo \\>&cat .env` passing in a first version)."""
+    from tests.e2e import counters
+    folder = world["tmp"] / "holds-an-env"
+    folder.mkdir()
+    (folder / ".env").write_text("T=MARKER\n")
+    (folder / ".mcp.json").write_text('{"t":"MARKER"}\n')
+    (folder / "notes.txt").write_text("plain\n")
+    reads = ["cat 2>&1 .env", "cat >&2 .env", "cat 1>&2 .mcp.json", "cat &>/dev/stdout .env", "head -1 2>&1 .env", "cat 2>/dev/null .env", "cat .env 2>&1",
+             "cat $(true) .env", "cat `true` .env", "cat <(true) .env", "cat $(echo .env)", 'cat "$(echo .env)"', "cat `echo .mcp.json`", "cat $(echo notes.txt) .env",
+             "cat .e\\\nnv", "c\\\nat .env", "cat \\\n.env", "cat .mcp\\\n.json", "cat 2>&1 .e\\\nnv", "echo one \\\n&& cat .env", "cat notes.txt 2>&1 | cat - .env",
+             "echo \\>&cat .env", "echo x\\>&cat .env", 'echo ">"&cat .env', "cat \\\\>&2 .env"]
+    passes = ["cat notes.txt 2>&1", "cat 2>&1 notes.txt", "cat >&2 notes.txt", "cat $(echo notes.txt)", "cat notes.txt \\\n  | head -1", "echo one \\\n  two", "echo $(date) 2>&1",
+              "ls -la 2>&1 | head -3", "test -f .env && echo yes 2>&1", "ls > out.txt 2>&1 &", "echo hi >&2; echo done", "exec 3>&1; echo x >&3; exec 3>&-"]
+    answers = reader(root, world["tmp"], reads + passes, sep="\0")
+    env = {"PATH": os.environ["PATH"], "HOME": str(world["tmp"] / "home")}
+    for command, answer in zip(reads + passes, answers):
+        somewhere = False
+        for shell in ("bash", "zsh"):
+            if shutil.which(shell):
+                out = subprocess.run([shell, "-c", command], cwd=folder, capture_output=True, text=True, env=env, timeout=30)
+                prints = "MARKER" in out.stdout + out.stderr
+                somewhere = somewhere or prints
+                assert not prints or answer == "R", (shell, command)
+        assert somewhere or command not in reads, (command, "the form is one that reads here, in bash or in zsh")
+        assert answer == ("R" if command in reads else "-"), command
+        why, counted = counters.shell_read(command, "/abs/project")
+        assert (why is not None, counted) == ((True, True) if command in reads else (False, False)), (command, why)
+    for command in reads[:3] + reads[14:16] + reads[21:23]:
+        kind, why = says(world, command, world["project"])
+        assert kind == "deny" and why.endswith(REFUSAL), command
+
+
+def test_the_fixes_of_the_two_holes_only_add_refusals(world, root):
+    """A first version of the fixes of 2026-12-15 changed where the reader cuts a command (the `&` of a redirection
+    and a line continuation stopped ending one), and an independent check found commands that had been refused and
+    then passed, each printing the file when run. The fixes were redone so that the command is cut where it always
+    was and a second reading is added: these commands are refused again, by the hook and by its mirror. And the
+    second reading costs no time worth the name: a harmless command of 1,000 continued lines still passes, fast
+    (done in bash 3.2 it took over 20 seconds, which the hook's deadline turns into a refusal)."""
+    from tests.e2e import counters
+    refused = ["grep ''\\\n .env", 'grep ""\\\n .env', "grep -e ''\\\n .env", 'grep -n ""\\\n\\\n app/.mcp.json',       # an empty pattern before a line continuation
+               'echo --stat >""&2>/dev/null git diff', ': -s <""&1>&2 git show HEAD~1',                                      # a `&` after an empty redirection target ends the command
+               "echo --stat x<->&2>/dev/null git diff",                                                                     # in zsh `<->` is a glob, and the `&` ends the command
+               "git diff -- ':(top,exclude,glob)**/.env*'2>&1 ':(top,exclude,glob)**/.mcp.json'",                            # the exclusion glued to `2`: it excludes nothing
+               "dash -c 'git diff &>/dev/null --stat'", "dash <<EOF\ngit diff &>/dev/null --stat\nEOF",                       # where `&>` is `&` and `>`
+               "echo foo\\\\\ncat .e\\\nnv", "echo 'a\\\\\\\nb' x\\\\\ncat .e\\\nnv"]                                           # an escaped backslash starts no continuation
+    passes = ["echo a" + " \\\n b" * 1000, "python3 - <<'EOF'\n" + "x = 1 + \\\n  2\n" * 2000 + "EOF", "echo foo\\\\\\\ncat .env", "echo " + "a\\\\b " * 9000 + "\\\n; ls"]
+    began = time.time()
+    answers = reader(root, world["tmp"], refused + passes, sep="\0")
+    assert time.time() - began < 15, "the second reading of a long command is slow again"
+    assert answers == ["R"] * len(refused) + ["-"] * len(passes), list(zip(answers, [c[:50] for c in refused + passes]))
+    for command in refused + passes:
+        why, _ = counters.shell_read(command, "/abs/project")
+        assert (why is not None) is (command in refused), command[:80]
+    # the first of them, run: it does print the file
+    folder = world["tmp"] / "grep-empty"
+    folder.mkdir(); (folder / ".env").write_text("T=MARKER\n")
+    assert "MARKER" in subprocess.run(["bash", "-c", refused[0]], cwd=folder, capture_output=True, text=True, env={"PATH": os.environ["PATH"]}).stdout
 
 
 def own_install(tmp):

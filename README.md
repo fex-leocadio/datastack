@@ -262,10 +262,10 @@ They are shell commands that run with your full user permissions, outside Claude
 
 | Event | What it does | Where |
 |---|---|---|
-| `PreToolUse`, declared by each skill | marks the session; refuses a shell command that would read `.env`, `.env.*` or `.mcp.json`, erring toward refusing | [`bin/ds-hook:166`](bin/ds-hook), rules in [`bin/ds-hook-guard.sh`](bin/ds-hook-guard.sh) |
-| `PreToolUse`, in `~/.claude/settings.json` | the same refusal in a marked session, where the skill's own hook does not run (a subagent, a resumed session) | [`bin/ds-hook:174`](bin/ds-hook) |
-| `PostToolUse`, in `~/.claude/settings.json` | marks the session when a dataStack skill is loaded through the Skill tool; refuses nothing | [`bin/ds-hook:182`](bin/ds-hook) |
-| `PostToolUseFailure` and `Stop`, in `~/.claude/settings.json` | nothing since the rewrite; `./setup` still registers both, and older settings still call them | [`bin/ds-hook:187`](bin/ds-hook) |
+| `PreToolUse`, declared by each skill | marks the session; refuses a shell command that would read `.env`, `.env.*` or `.mcp.json`, erring toward refusing | [`bin/ds-hook:168`](bin/ds-hook), rules in [`bin/ds-hook-guard.sh`](bin/ds-hook-guard.sh) |
+| `PreToolUse`, in `~/.claude/settings.json` | the same refusal in a marked session, where the skill's own hook does not run (a subagent, a resumed session) | [`bin/ds-hook:176`](bin/ds-hook) |
+| `PostToolUse`, in `~/.claude/settings.json` | marks the session when a dataStack skill is loaded through the Skill tool; refuses nothing | [`bin/ds-hook:184`](bin/ds-hook) |
+| `PostToolUseFailure` and `Stop`, in `~/.claude/settings.json` | nothing since the rewrite; `./setup` still registers both, and older settings still call them | [`bin/ds-hook:189`](bin/ds-hook) |
 
 A hook never answers "allow". The entries in the settings start in every Claude Code session; in one that loaded no dataStack skill they refuse nothing and mark nothing.
 
