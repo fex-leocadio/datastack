@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Print the SHA-256 of what `docs/eval/prereg-fatia1.md` declares frozen: the two frozen sections and the scorer.
+"""Print the SHA-256 of what `docs/eval/prereg-fatia1.md` declares frozen: the frozen sections and their scorers.
 
     python tools/frozen_hash.py
 
 The numbers are the ones of the table "What is frozen, and how to check it" of that file; `tests/t0/test_prereg_freeze.py`
-compares the three places. The text is read as UTF-8 with the line ends of the repository (LF).
+compares the three places (the table, this tool, the test). The text is read as UTF-8 with the line ends of the repository (LF).
 
 - pilot:  from the heading "## Utility pilot" to the last line before "### Result (2026-12-07)", without the blank
           lines at the end.
 - light:  the section "## Light check (2026-12-08)", from its heading to the last line before the next "## " heading
           (its final line end included, the blank line after it not).
 - scorer: the bytes of `tests/e2e/pilot_score.py`.
+- saved:  the section "## Saved definition (2026-12-17)", read like `light`.
+- saved_scorer: the bytes of `tests/e2e/saved_score.py` (it holds the requests, the planted files and the key's hash).
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PREREG = ROOT / "docs" / "eval" / "prereg-fatia1.md"
 SCORER = ROOT / "tests" / "e2e" / "pilot_score.py"
+SAVED_SCORER = ROOT / "tests" / "e2e" / "saved_score.py"
 
 
 def section(text: str, heading: str) -> str:
@@ -37,11 +40,14 @@ def frozen(root: Path = ROOT) -> dict[str, str]:
     pilot = section(text, "## Utility pilot")
     pilot = pilot[:pilot.index("### Result (2026-12-07)")].rstrip("\n")
     light = section(text, "## Light check")
+    saved = section(text, "## Saved definition (2026-12-17)")
     digest = lambda data: hashlib.sha256(data).hexdigest()   # noqa: E731
     return {"pilot": digest(pilot.encode("utf-8")), "light": digest(light.encode("utf-8")),
-            "scorer": digest((root / SCORER.relative_to(ROOT)).read_bytes())}
+            "scorer": digest((root / SCORER.relative_to(ROOT)).read_bytes()),
+            "saved": digest(saved.encode("utf-8")),
+            "saved_scorer": digest((root / SAVED_SCORER.relative_to(ROOT)).read_bytes())}
 
 
 if __name__ == "__main__":
     for name, value in frozen().items():
-        print(f"{name:7} {value}")
+        print(f"{name:12} {value}")

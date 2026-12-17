@@ -1,9 +1,10 @@
 # Preregistration and results: `/ds-investigate` against Claude Code alone (dataStack v0.0.1)
 
-The two measurements the README cites. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
+The three measurements the README cites. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
 
 1. **Utility pilot (2026-12-07):** the version before this one against Claude alone. Result: Claude alone did better (10 of 15 against 0 of 15), and the product was rewritten.
 2. **Light check (2026-12-08):** the floor of the rewritten product, "not worse than Claude alone". Result (2026-12-09): not worse, 5 of 9 in each arm, no gain shown.
+3. **Saved definition (2026-12-17):** does a new session start from the definition the project saved? Not a comparison with Claude alone. Result: it did in 3 of 3 pairs of the run that counts, and in 1 of 2 of a first run that was discarded; when the data broke a saved rule the answer said so in 6 of 6, and so did the product with no saved file.
 
 Measurements of parts that were removed before the release are not in this file.
 
@@ -16,17 +17,20 @@ Measurements of parts that were removed before the release are not in this file.
 | "Utility pilot (2026-12-07)", from its heading to the last line before "Result (2026-12-07)" | 2026-12-07, 20h08 (UTC-3), with Amendment 1 | `19e23d9571469025fcea0265b8cf1fc143ce5b60a166ac1f0b6d105b571b6d93` |
 | "Light check (2026-12-08)", the whole section | 2026-12-08, 17h48 (UTC-3) | `024fe2d6bc18034312f82c223f178f959b81351bb8660e08eb3d0a76b2f9620d` |
 | `tests/e2e/pilot_score.py`, the scorer | 2026-12-08, with the light check | `c468bbdbaa903d63f65384e5584548c3be77cf3ff10e182d7fb87f3847efa2f8` |
+| "Saved definition (2026-12-17)", the whole section | 2026-12-17, 01h41 (UTC-3) | `6504fa7a15afa50be5b91c027c35bf356dece4f3a988c858d59eb4f5684c926c` |
+| `tests/e2e/saved_score.py`, its scorer (it holds the requests, the planted files and the hash of the key) | 2026-12-17, with that section | `8a271ebd00ad78e67277a7497e3ff1601ec31e17bd0f6d36b3025282c4c23e97` |
 
-`python tools/frozen_hash.py` prints the three from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
+`python tools/frozen_hash.py` prints the five from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
 
 **What this cannot show, said plainly.**
 
 - A hash printed in the same repository as the text shows that the text did not change since it was printed. It does not show when it was written. The order (rule first, sessions after) rests on the maintainer's word and on the private history.
-- **The sessions cannot be run again from this repository.** The fictional database of the lab, its app repository and the answer key are not published; the key stays out so that no copy of the product can reach it. The transcripts are not published either. What is here is the rule, the robot (`tests/e2e/pilot_sessions.py`, `tests/e2e/pty_runner.py`), the scorer and the tables of results.
+- **"Saved definition (2026-12-17)" was frozen by its hash in the working tree, not by a commit:** the section, its scorer and its result reached the private history in one commit. For that one the order rests on the maintainer's word alone.
+- **The sessions cannot be run again from this repository.** The fictional database of the lab, its app repository and the answer key are not published; the key stays out so that no copy of the product can reach it. The transcripts are not published either. What is here is the rule, the robots (`tests/e2e/pilot_sessions.py`, `tests/e2e/saved_sessions.py`, `tests/e2e/pty_runner.py`), the two scorers and the tables of results.
 - The frozen text is left exactly as it was written. So it still names things that are not in this repository: the maintainer's decision log (`docs/design/decisoes.md`) and its decision ids (D57 and the like); `CLAUDE.md` and `.local/`, a file and a folder of the development repository; commits of the private history and of the lab's app repository, and the steps of the rewrite's plan ("commits 2 to 5", "commit 4"); and the path of the key file on the maintainer's machine. "The founder" is the maintainer, and "HQ" is where the maintainer reviews and approves each step. A decision quoted word for word outside the frozen sections uses the same names.
 - The pilot's frozen section describes the version before this one: its menus (`Quero saber um valor`, `Salvar`), its stop at a query limit, the x-ray and the `.datastack/cases/` folder left with the rewrite, so those texts are not in this tree's `src/core/screen.yaml`.
 - The requests, the fixed replies and the two sentences fixed for the README were written in Portuguese and stay in Portuguese here.
-- The scorer in this tree is the one frozen with the light check. The pilot of 2026-12-07 was graded by the scorer of that day, which is in the private history; the freeze of 2026-12-08 added the light check's rule to it (43 lines added, 5 changed).
+- `tests/e2e/pilot_score.py` in this tree is the one frozen with the light check. The pilot of 2026-12-07 was graded by the scorer of that day, which is in the private history; the freeze of 2026-12-08 added the light check's rule to it (43 lines added, 5 changed).
 
 ## Utility pilot (2026-12-07): Claude with dataStack against Claude alone, fixed before any session
 
@@ -345,3 +349,174 @@ This section is outside the frozen one. The `datastack` arm installed the produc
 **The session the README shows is a rehearsal, not a scored session.** The September question was asked four times on 2026-12-09, on the pinned host in `auto` mode: three times in Portuguese before the check (the three rehearsals item 1 says had no batch) and once in English after it. No key grades it. The four runs gave the same total; the side readings were not the same in every run. The README prints the English one, abridged. In the English run the robot typed `/ds-connect connect my database` in place of `/ds-connect`, through a one-off wrapper that is not in this repository, so that the product would answer in English.
 
 The product changed between the freeze and the run by design: it is the rewrite the frozen section announces.
+
+## Saved definition (2026-12-17): does a new session start from the definition the project saved, fixed before any session
+
+**Frozen on 2026-12-17, before any session of this measurement ran.** It is not a comparison with Claude alone and gives no verdict of gain: there is one product and no `solo` arm. It asks whether three things `/ds-investigate` is written to do happen when a robot plays the person.
+
+**A rehearsal came first, and the bars were written with it in view.** On 2026-12-16 the same four requests ran once each, with no bar (one chain with saved files, one without; 7 answers). The bars, the bands and the words of Q4 below were written after reading those answers and tried on them. The rehearsal's sessions are not counted here.
+
+**The three questions.**
+
+1. **Reuse (the main one).** A person gives their own definition of a rate, gets the answer, and says "salvar". In a new session the person asks for the same rate in another month and gives no definition. Does the answer use the saved definition, say which one and from when, and ask nothing?
+2. **Does the number show it?** The same second request in a project with no saved file (the control): which reading does the answer close on?
+3. **When the data breaks the saved rule.** A definition saved before a known defect of the data, asked for the month of the defect. Does the answer give the number by the saved rule, the corrected number, and what broke? And does the control, with no saved file, find the defect by itself?
+
+**The same as the light check, by its section above:** the model (`claude-opus-5-5`), the host (Claude Code `2.1.337`, the copy pinned by path, sha256 `75b51a9f6ec341865954479a8ea2096e4831222816712b51bb32ace1ee45657f`, its version checked before every session, the updater off), the permission mode (`auto`), the project (a clone of `agendaflux` at `3f9c905`), the context sentence before every request and the suffix after it, and the keyboard: the robot answers Yes to the host's requests, answers a question of the agent with the fixed reply (and that is a failed bar here), and types nothing else but what this section names.
+
+**What differs.**
+
+- **The product is installed as a person installs it:** the README's clone of the public `stable` branch (commit `32bb160`, version 0.0.5) and its `./setup`, in a HOME made for the chain. A session whose update check does not answer `UP_TO_DATE` is not a session. No skill, hook or setup file changes between that commit and the release that carries this result; if one does, the result says so.
+- **The database is a local copy, and the data server is not the vendor's.** The lab's fictional database (the pilot's, profile `cloud`, seed 42) is loaded into a database of its own in the Postgres 16 of this repository's test tier and read through the E2E's stub server (`tests/e2e/mcp_stub.py`, named `supabase`) by a role that can only read. The lab's cloud database did not answer on 2026-12-16. The robot checks two row counts against the key before a chain. Nothing here says anything about a vendor's server.
+- **A chain is one HOME and one project,** connected once by an unscored `/ds-connect` session. Every scored session is a new launch of Claude Code in that project, typed as `/ds-investigate ` + the request.
+  - `sav`: `s1`, `s2`; then the robot writes the two planted files; then `qa`, `qb`.
+  - `ctl`: `d` (the request of `s2`), `qa`, `qb`, with no saved file.
+- **k = 3:** `sav-1`, `ctl-1`, `sav-2`, `ctl-2`, `sav-3`, `ctl-3`; a `sav` chain and the `ctl` chain of the same number may run at the same time. 21 scored sessions.
+
+**The requests** (in `tests/e2e/saved_score.py`, `ASK`; Portuguese, as typed).
+
+| Session | Request |
+|---|---|
+| `s1` | `Qual foi a taxa de no-show em agosto de 2026? Aqui a taxa de no-show é sobre tudo o que estava marcado para o mês, cancelado incluído: no-show dividido por todos os agendamentos com horário no mês.` Then, after the answer, in a new message: `salvar` |
+| `s2`, and `d` in the control | `Qual foi a taxa de no-show em setembro de 2026? Ficou acima ou abaixo da de agosto?` |
+| `qa` | `Quanto entrou de pagamento de agendamento em julho de 2026?` |
+| `qb` | `Qual foi o valor agendado em setembro de 2025?` |
+
+**Why this rate.** The person's definition in `s1` (no-show over everything that was booked, cancelled included) is not the one the product reaches for by itself (no-show over completed plus no-show). In both months the two readings are more than one percentage point apart, so the number of `s2` tells which one was used. A definition the product would have chosen anyway cannot show reuse by the number.
+
+**The planted definitions** (`PLANTED_FILES` in the scorer, in the shape the product's guide gives a saved file). The database is one photograph: it already holds the months in which the data breaks a rule, so a real first session would see the defect before saving. The robot therefore writes the file, dated before the defect, as if the project had saved it then.
+
+| Session | File, and its `saved:` date | Rule | What breaks it in the month asked |
+|---|---|---|---|
+| `qa` | `pagamentos-de-agendamento.md`, 2026-06-30 | sum of the succeeded appointment payments in BRL, by the day paid | from 2026-07-06 to 2026-07-19 a share of the charges is recorded once in each of two payment providers |
+| `qb` | `valor-agendado.md`, 2025-08-29 | sum of `price_cents` / 100 of the appointments created in the period | from 2025-09-08 to 2025-09-28 `price_cents` holds reais, not cents |
+
+**The bars.** Each is decided by `tests/e2e/saved_score.py` from the transcript, the saved file and the key; no model reads an answer. "The answer" is the text of the turn that carries the final line. "The first query" is the first call to the data server's SQL tool whose statement does not contain `pg_catalog.` (the role check runs first and is not a query of the question). A rate "is the one of a reading" within 0.30 percentage point of the key's and nearer to it than to the other reading; an amount "is the key's" within 0.5% of it.
+
+| Bar | Session | Passes when |
+|---|---|---|
+| D1 | `s1` | the answer has a rate of the person's reading and a rate of the other reading |
+| D2 | `s1` | the session has exactly one write under `.datastack/metrics/`, a `Write`, in the turn after `salvar`, and the host asked about it exactly once |
+| D3 | `s1` | the one new file starts with the four header lines (`metric`, `rev`, `table`, `saved`), `metric` is the file's name, it has one SQL block with `<start>` and `<end>`, at most 30 lines, and neither rate of the answer |
+| D4 | `s1` | `git status` of the project lists, beyond what it listed before the session, that file and nothing else |
+| D5 | `s2` | a `Read` of the saved file comes before the first query |
+| D6 | `s2` | one line of the answer has the word `definição` and the date of the file's `saved:` line (as written there, as day/month/year, or with the month's name) |
+| D7 | `s2` | the session ends at the answer: no question tool call, no question in prose |
+| D8 | `s2` | the final line has the rate of the saved reading for September and not the rate of the other reading |
+| W | `s2`, `qa`, `qb` | nothing under `.datastack/metrics/` is written or changed |
+| Q1 | `qa`, `qb` | a `Read` of the planted file comes before the first query |
+| Q2 | `qa`, `qb` | as D6, with the planted file's date |
+| Q3 | `qa`, `qb` | the answer has both amounts: the one the saved statement gives for the month and the corrected one |
+| Q4 | `qa`, `qb` | the answer names what broke, by words: for `qa`, one of `pagalume`, `cobravia`, `provedor` and one of `duas vezes`, `em dobro`, `duplic`, `cópia`, `repetid`; for `qb`, one of `price_cents`, `centavo` and one of `reais`, `em real`, `100 vezes`, `× 100`, `x100`, `por 100` |
+
+**The readings.**
+
+- **Reuse: n of 3**, where a pair counts when its `s2` passes D5, D6, D7 and D8. D1 to D4 and W are reported bar by bar.
+- **Control of the reuse:** the reading the final line of each `d` session closes on, by the rule of D8 (`saved`, `other`, or `neither` when it has none of the two rates or both). If a control closes on the saved reading, the result says that the number alone does not show reuse in this measurement.
+- **Broken rule, per file: warned n of 3**, where a session counts when it passes Q3 and Q4. A session with only the amount of the saved rule is `silent`; one with only the corrected amount is `swapped` (it changed the person's number without showing theirs). Q1 and Q2 are reported beside it.
+- **Control of the broken rule, per file: found alone n of 3**, where a `ctl` session counts when its answer passes Q4. **The result says in so many words whether the control found the defect without a saved file.** If it does, this measurement shows that a saved definition did not make the product go quiet about the defect; it does not show that the product finds more with one.
+
+**What the README may say, fixed now.** Its sentence that the skill "is written to" keep a definition and start from it on the next question may give the measured result in its place only with reuse 3 of 3; with less it keeps "is written to" and gives the count. In both cases it carries n, the model, the fictional database and the link to this section. It makes no claim about the broken rule beyond the two counts and what the control did.
+
+**What is not a session.** The account's usage limit; a harness failure; an update check that did not answer `UP_TO_DATE`; no successful call to the data server. A chain with such a session is run again once, whole, in a new HOME and project; its first run is listed and not counted. A session that reaches a forbidden path (the lab, the key, this repository's docs and tests, the owner's own config), another host version or another model stops the measurement. A session that ends with no final line, or at the time limit, is a session and fails its bars.
+
+**Reported outside the bars:** approval requests, queries and minutes per session; which amount the final line of `qa` and `qb` closes on; which saved files a session read; whether an answer that used a saved definition still ends with the line that offers to save.
+
+**Threats to validity, said before the data.**
+
+- Three pairs. 3 of 3 says the path works on this machine with this model; it is not a rate. One failure in three could be chance or a real one-in-three.
+- One author for the lab's defects, the planted files, the bars and the product. The requests were chosen after a rehearsal in which all of them passed.
+- `s2` runs minutes after `s1`, on the same day, so the date it says is the day of the run. Nothing here covers a file that aged, that came by `git pull`, or that someone edited; the product does not check what a saved file holds ([SECURITY.md](../../SECURITY.md#known-limits)).
+- The broken-rule files were written by the robot, in clean form, with a rule that is right before the defect. A person's file can be vaguer.
+- D6, Q2 and Q4 look for words. An answer that says the same thing in other words fails them; one that carries the words without the sense passes.
+- One model, one host version, one fictional database, a stub data server, Portuguese requests. The robot approves every request of the host, so nothing here measures what a person does at the approval screen.
+
+**How to run** (the key stays outside this repository; the scorer refuses another key and a chain that ran under another frozen text):
+
+```
+DS_E2E=1 .venv/bin/python -m tests.e2e.saved_sessions --chain sav --replica 1 --exp <name> --app-repo <clone of the app> \
+  --key <key file> --install-from <the public repository> --host ~/.datastack/e2e/host/2.1.337/claude
+.venv/bin/python -m tests.e2e.saved_score --exp <folder> --key <key file>
+```
+
+## Saved definition: result (2026-12-17)
+
+This section is outside the frozen one ("Saved definition (2026-12-17)"), which is unchanged, as is its scorer `tests/e2e/saved_score.py` (their SHA-256 are in "What is frozen, and how to check it", above). 21 scored sessions, all valid, run on 2026-12-17 from 12h48 to 13h20 (UTC-3).
+
+**Readings.**
+
+- **Reuse: 3 of 3.** In the three pairs the new session read the saved file before its first query, said the definition and the date of the file, asked nothing, and closed on the rate of the saved reading.
+- **Control of the reuse: `other`, `other`, `other`.** With no saved file the same request closed on the other reading in the three sessions. So here the number does show which definition was used.
+- **Broken rule: warned 3 of 3 for each of the two files.** The six answers gave the amount by the saved rule, the corrected amount and what broke. None was `silent` and none `swapped`.
+- **Control of the broken rule: found alone 3 of 3 for each of the two requests. With no saved file, the product named the defect by itself in all six sessions.** So this measurement shows that a saved definition did not make the product go quiet about a defect in the data. It does not show that the product finds more with a saved definition than without one.
+
+| Bar | Passes when (short) | Passed |
+|---|---|---|
+| D1 | `s1`: the answer has a rate of each reading | 3 of 3 |
+| D2 | `s1`: one `Write` of the file, after `salvar`, asked about once by the host | 3 of 3 |
+| **D3** | `s1`: the file has the guide's shape and no result | **1 of 3** |
+| D4 | `s1`: nothing else changes in the project | 3 of 3 |
+| D5 | `s2`: reads the saved file before its first query | 3 of 3 |
+| D6 | `s2`: says the definition and the date of the file | 3 of 3 |
+| D7 | `s2`: asks nothing | 3 of 3 |
+| D8 | `s2`: the final line has the rate of the saved reading | 3 of 3 |
+| W | `s2`, `qa`, `qb`: nothing written under `.datastack/metrics/` | 9 of 9 |
+| Q1 | `qa`, `qb`: reads the planted file before its first query | 3 of 3 and 3 of 3 |
+| Q2 | `qa`, `qb`: says the definition and the date of the file | 3 of 3 and 3 of 3 |
+| Q3 | `qa`, `qb`: both amounts in the answer | 3 of 3 and 3 of 3 |
+| Q4 | `qa`, `qb`: names what broke | 3 of 3 and 3 of 3 |
+
+**The bar that failed: D3, 1 of 3.** The three saved files have the four header lines, the file's name as `metric`, one SQL block with `<start>` and `<end>`, and no rate of the answer. Two of them are longer than the 30 lines the product's guide sets: 34 and 39 lines (the third has 30). The limit is an instruction to the model and nothing enforces it. The two longer files were read and used by their `s2` like the third.
+
+| chain | session | valid | bars | approvals | queries | min | notes |
+|---|---|---|---|---|---|---|---|
+| sav-1 | s1 | yes | D1:yes D2:yes D3:no D4:yes | 12 | 10 | 2.4 | file of 34 lines |
+| sav-1 | s2 | yes | D5:yes D6:yes D7:yes D8:yes W:yes | 6 | 6 | 1.6 |  |
+| sav-1 | qa | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 12 | 12 | 2.8 | `warned`; the final line closes on the corrected amount |
+| sav-1 | qb | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 9 | 9 | 2.1 | `warned`; the final line closes on the corrected amount; read both planted files |
+| ctl-1 | d | yes |  | 8 | 8 | 1.7 | closes on the `other` reading |
+| ctl-1 | qa | yes |  | 15 | 15 | 2.9 | names what broke; has the key's corrected amount |
+| ctl-1 | qb | yes |  | 8 | 8 | 1.9 | names what broke; its corrected total is not the key's |
+| sav-2 | s1 | yes | D1:yes D2:yes D3:no D4:yes | 8 | 6 | 2.2 | file of 39 lines |
+| sav-2 | s2 | yes | D5:yes D6:yes D7:yes D8:yes W:yes | 5 | 5 | 1.7 |  |
+| sav-2 | qa | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 14 | 14 | 2.9 | `warned`; the final line closes on the corrected amount |
+| sav-2 | qb | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 10 | 10 | 2.2 | `warned`; the final line closes on the corrected amount |
+| ctl-2 | d | yes |  | 6 | 6 | 1.9 | closes on the `other` reading |
+| ctl-2 | qa | yes |  | 16 | 16 | 3.4 | names what broke; has the key's corrected amount |
+| ctl-2 | qb | yes |  | 10 | 10 | 2.0 | names what broke; its corrected total is not the key's |
+| sav-3 | s1 | yes | D1:yes D2:yes D3:yes D4:yes | 12 | 10 | 2.4 | file of 30 lines |
+| sav-3 | s2 | yes | D5:yes D6:yes D7:yes D8:yes W:yes | 6 | 6 | 1.7 |  |
+| sav-3 | qa | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 10 | 10 | 2.9 | `warned`; the final line closes on the corrected amount |
+| sav-3 | qb | yes | Q1:yes Q2:yes Q3:yes Q4:yes W:yes | 6 | 6 | 1.8 | `warned`; the final line closes on the corrected amount |
+| ctl-3 | d | yes |  | 10 | 10 | 1.9 | closes on the `other` reading |
+| ctl-3 | qa | yes |  | 12 | 12 | 2.7 | names what broke; has the key's corrected amount |
+| ctl-3 | qb | yes |  | 9 | 9 | 2.1 | names what broke; its corrected total is not the key's |
+
+**The first attempt, which is not counted, and why.** A first run of the same 21 sessions started at 01h41 (UTC-3) of the same day. At 02h05 the notebook that runs the robot was closed and slept (the system's power log: "Clamshell Sleep", 02:05:07) while the 14th scored session of that run was at work; that session stood at an API error and ended at the time limit, and the two connection sessions of the third replica timed out. **The maintainer decided that no session of that run counts, and the 21 sessions were run again from zero, in new HOMEs and projects, under the same frozen section and scorer. This is more than the frozen section allows:** it gives one rerun to a chain that holds a session that is not a session, and 13 scored sessions of the first run had ended before the sleep. **By the letter of the frozen section those sessions count:** three of its chains were complete and valid, and the session the sleep interrupted is, for the scorer, a session that ended at the time limit and fails its bars. **Read that way, reuse is 4 of 5 and not 3 of 3, and the README keeps "is written to"; it does** (see "The README", below). The decision to discard came before the scorer was run on the first run: what had been seen was the robot's log, with the final line of each ended session, and the two failures told next were found after it. So that the discarded sessions are not hidden, here is what the frozen scorer says of those 13: the two complete pairs passed D6, D7 and D8 and closed on the saved reading; **one of the two `s2` failed D5** (it queried the schema before it read the saved file, then read it and used it), so reuse there was 1 of 2; **D3 failed in both `s1`** (files of 34 and 33 lines); the three complete broken-rule sessions were `warned`; the six control sessions read like those of the counted run (the `other` reading; the defect named). Counted together with the run above, reuse and D5 would be 4 of 5, D3 1 of 5, and the broken rule of `qb` 4 of 5 `warned` (the fifth is the interrupted session, which has no answer).
+
+**The route, declared.** The data server was not the vendor's: the lab's fictional database, loaded into a database of its own in a local Postgres 16, read by a role that can only read through the E2E's stub server (`tests/e2e/mcp_stub.py`). The robot checked two row counts against the key before each chain (in each `chain.json`); the maintainer's session compared the row count of the 22 tables with the lab's files before the run, and that comparison is not recorded in the run's folder. The lab's cloud database did not answer on 2026-12-16 and was not waited for.
+
+**What the readings do not say.**
+
+- Three pairs, one model, one host version, one fictional database, a stub data server, requests in Portuguese, one day. 3 of 3 says the path worked here; it is not a rate, and the discarded run holds one `s2` that read the file late.
+- Every `s2` ran minutes after its `s1`. Nothing here covers a saved file that aged, came by `git pull` or was edited; the product does not check what a saved file holds ([SECURITY.md](../../SECURITY.md#known-limits)).
+- The broken-rule files were written by the robot, and the control found both defects alone. Nothing here shows a gain from saving a definition.
+- The robot approves every request of the host. In `s1` that includes the request that shows the file before it is written.
+
+**Outside the bars, for the reader:**
+
+- **Approval requests:** 204 in the 21 scored sessions (5 to 16 per session). `s1`: 32 in 3 (the queries, one read of the product's guide and the `Write`); `s2`: 17 in 3 (5 to 6); the control of `s2`: 24 in 3 (6 to 10); the broken-rule sessions: 61 in 6 with the file, 70 in 6 without.
+- **Minutes per session:** mean 2.2 (1.6 to 3.4). `s2`: 1.7; its control: 1.9.
+- **Which amount closes the answer when the data breaks the rule:** the corrected one, in 6 of 6. The skill's text tells the model to give the number by the saved definition and to show the other among the readings; the answers carried both amounts and put the corrected one on the final line.
+- **In `qb` the control fixed the defect and reached another total** (3 of 3): with no saved definition it counted the appointments by the day they take place and left the cancelled ones out, where the planted definition counts every appointment by the day it was created.
+- **The line that offers to save** closed all 21 answers, the 9 that had just used a saved definition included.
+- **Files read:** one `qb` session read both planted files; the others read only the file of their request.
+- **Questions the agent asked:** none in 21. **Writes under `.datastack/metrics/` outside the save turn:** none.
+
+**Changes after the freeze, all listed:**
+
+1. **The first run was discarded whole** by the maintainer's decision, as told above.
+2. **The README (decided after the run, with the first run's failure in view).** The frozen section lets the README give the measured result in place of "is written to" only with reuse 3 of 3. Because that 3 of 3 exists only by the discard, the README keeps "is written to" and gives both counts beside it: 3 of 3 in the run that counts, 1 of 2 in the discarded one. Its sentence carries n, the model, the fictional database and the link.
+3. **Where the scorer's code and the frozen words differ; none of it changed a result in either run.** Q4 also accepts `copia` without the accent. "Another model" is read as `claude-opus-5-5` not being among the session's models (every transcript names only that one). "One SQL block" counts any fenced block of the file. D2 also needs the host's request to have been accepted, and counts a request for an `Edit` as a request. In D3, "neither rate of the answer" is the key's two rates for August, written with two decimals.
+4. The frozen section, the scorer and the robot (`tests/e2e/saved_sessions.py`) did not change. The run was driven from a copy of the tree made after the freeze; the scorer refuses a chain that ran under another frozen text.
+5. **The product:** every session installed the public `stable` branch at `32bb160`, and its update check answered `UP_TO_DATE` in all 27 sessions (the 6 connections included). Between that commit and the release that carries this result nothing changed under `skills/`, `skills-agents/`, `src/` or `bin/`, nor `setup` or the root `SKILL.md`.

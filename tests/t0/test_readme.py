@@ -168,6 +168,26 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert "2 of 3 against 0 of 3" in measured and "**Second grade on request c: `solo` 2 of 3, `datastack` 0 of 3.**" in prereg
     assert set(re.findall(r"\b(\d+ of \d+) (?:indirect|disguised) reads", readme)) == {"12 of 16"} and "12 of 16 indirect forms passed" in _text(root, "SECURITY.md")
     assert set(re.findall(r"\b(\d+) of 15\b", readme)) == {"0", "10"}
+    # the saved-definition measurement (2026-12-17): one product, no arm of Claude Code alone, so that column says so
+    saved = next(r for r in _table(measured, "What was measured") if "saved definition" in r[0])
+    broken = next(r for r in _table(measured, "What was measured") if "saved rule" in r[0])
+    assert (saved[1], saved[2], saved[3]) == ("3 of 3", "not compared", "3 pairs") and "- **Reuse: 3 of 3.**" in prereg
+    assert (broken[1], broken[2], broken[3]) == ("6 of 6", "not compared", "6 sessions")
+    assert "- **Broken rule: warned 3 of 3 for each of the two files.**" in prereg
+    assert "found alone 3 of 3 for each of the two requests" in prereg and "found both data defects by itself, 6 of 6" in measured
+    assert "- **Control of the reuse: `other`, `other`, `other`.**" in prereg and "got another reading" in measured
+    assert "**The bar that failed: D3, 1 of 3.**" in prereg and "2 of the 3 files the skill saved were longer than the 30 lines" in measured
+    assert "discarded whole after the test machine slept, had 1 of 2" in measured and "**The first attempt, which is not counted, and why.**" in prereg
+    # The 3 of 3 exists only by the discard of the first run, which is more than the frozen section allows. By its letter
+    # reuse is 4 of 5, and the sentence fixed before the sessions then keeps "is written to" and gives the count.
+    faq = _section(readme, "FAQ")
+    assert "may give the measured result in its place only with reuse 3 of 3; with less it keeps \"is written to\" and gives the count" in prereg
+    assert "Read that way, reuse is 4 of 5 and not 3 of 3" in prereg and "reuse there was 1 of 2" in prereg
+    said = re.search(r"The skill is written to keep it in a file of your project and to start from it on the next question\. In \[a small test\]"
+                     r"\(docs/eval/prereg-fatia1\.md#saved-definition-result-2026-12-17\) on Claude Opus 5\.5 and one fictional database, .* in 3 of 3 pairs; "
+                     r"a first run that we discarded had 1 of 2\.", faq)
+    assert said, "the FAQ keeps 'is written to' and carries n, the model, the fictional database, the link and the discarded run"
+    assert set(re.findall(r"\b(\d+ of \d+) pairs", readme)) == {"3 of 3"} and len(re.findall(r"had 1 of 2", readme)) == 2
     # the same number wherever the page says it, and never a percentage or a claim of gain
     top = readme[:readme.index("\n## ")]
     # The top sends to the measurement and carries one result, the loss of the version before this one (HQ, 2026-12-11:

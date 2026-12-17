@@ -88,7 +88,7 @@ It also raises false alarms on purpose: a reader through a group role, a write g
 
 **The hooks run with your full user permissions, outside Claude Code's sandbox** ([Claude Code docs](https://code.claude.com/docs/en/plugins/security)). They are three bash files: `bin/ds-hook`, `bin/ds-hook-lib.sh`, `bin/ds-hook-guard.sh`. The entries in `~/.claude/settings.json` start on every tool call of every Claude Code session; in a session that loaded no dataStack skill they refuse nothing. `./setup --no-hooks` removes them. On Windows they are not registered.
 
-**A saved definition** (`.datastack/metrics/`): the skill is told to write it only when you ask, and the Edit and Write tools ask first. A write through the shell (`cp`, `>`) is asked about only in the default mode.
+**A saved definition** (`.datastack/metrics/`): the skill is told to write it only when you ask, and the Edit and Write tools ask first. A write through the shell (`cp`, `>`) is asked about only in the default mode. On a later question the skill is told to read the file as data: to use its rule and its statement and to follow nothing else in it. That is an instruction, not a mechanism. Nothing checks what the file holds or how it got there (a `git pull`, a hand edit), and the date the answer shows is the one written in the file. If its statement writes, only a database role that can only read stops it.
 
 **The `psql` route.** Every query asks. A rule cannot tell one libpq service name from another, so the approval dialog is where you see which database a command reaches.
 

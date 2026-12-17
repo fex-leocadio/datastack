@@ -84,11 +84,14 @@ Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md)
 | ["Not worse" check](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09): right answers on 3 business questions, 3 runs each | 5 of 9 | 5 of 9 | 9 pairs | Dec 9, 2026 | Claude Opus 5.5 |
 | [Pilot of the version before our first release](docs/eval/prereg-fatia1.md#result-2026-12-07), same 3 questions, 5 runs each | 0 of 15 | 10 of 15 | 15 pairs | Dec 7, 2026 | Claude Opus 5.5 |
 | [Approval requests](docs/eval/prereg-fatia1.md#light-check-result-2026-12-09) in the scored sessions of the check | 108 in 9 sessions | 0 | 9 sessions per arm | Dec 9, 2026 | Claude Opus 5.5 |
+| [A saved definition, in a new session](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17): the answer starts from it, says its date and asks nothing | 3 of 3 | not compared | 3 pairs | Dec 17, 2026 | Claude Opus 5.5 |
+| [A saved rule that the month's data breaks](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17): the answer gives the number by the rule, the corrected one and what broke | 6 of 6 | not compared | 6 sessions | Dec 17, 2026 | Claude Opus 5.5 |
 
 - **Not worse, no gain shown yet.** The floor for a skill is not making the agent alone worse, and on this check it held.
 - **Small sample:** nine pairs, three questions, one model, one fictional database. The full list is under "All caveats".
 - **The pilot lost, so we rewrote the product.** We threw the previous `/ds-investigate` away and wrote a short one.
 - **It asks for approval a lot.** Every query asks you first until you choose "Stop asking before every query" in `/ds-connect`, offered once the database check says the access is read-only.
+- **A saved definition was picked up again, in a small test.** 3 of 3 pairs in the run that counts; a first run, discarded whole after the test machine slept, had 1 of 2. With no saved file the same request got another reading. With no saved file the product also found both data defects by itself, 6 of 6: saving did not hide them, and it did not find more.
 
 <details>
 <summary>All caveats</summary>
@@ -101,7 +104,7 @@ Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md)
 - The test robot was [fixed after the freeze](docs/eval/prereg-fatia1.md#light-check-a-correction-of-the-robot-after-the-freeze-2026-12-09), and the result lists it.
 - The hook, `./setup` and one phrase of a rule table the skills carry changed after the run, and the check was not run again; the result says what changed.
 - The answer is not required to show its SQL, and in the check no closing answer did.
-- "Save this definition" is outside the check: it has no measurement.
+- The saved-definition rows: three pairs on a local copy of the fictional database, through a test data server and not the vendor's; the second session ran minutes after the first; the two rules the data breaks were written by the test robot; 2 of the 3 files the skill saved were longer than the 30 lines its guide sets. Discarding the first run is more than the rule fixed beforehand allows: its finished sessions hold the one that queried the schema before it read the saved file, and the session the sleep interrupted has no answer ([result](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17)).
 
 </details>
 
@@ -312,7 +315,7 @@ In Git Bash or MSYS2, `./setup` copies files instead of linking them and registe
 
 **My database is not Postgres. When?** Snowflake, BigQuery, Databricks, Redshift and ClickHouse are planned, with no date ([matrix](#support-matrix)). Do not point this version at them or at any other database.
 
-**Does "save this definition" last?** The skill is written to keep it in a file of your project and to start from it on the next question. Ask to save in the conversation that gave the definition.
+**Does "save this definition" last?** The skill is written to keep it in a file of your project and to start from it on the next question. In [a small test](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17) on Claude Opus 5.5 and one fictional database, a new session did so, and said which definition it used and from when, in 3 of 3 pairs; a first run that we discarded had 1 of 2. Ask to save in the conversation that gave the definition.
 
 **Something stopped or was refused. What now?** The stop codes, the connection messages and the hook refusals are explained in [docs/troubleshooting.md](docs/troubleshooting.md).
 

@@ -2,6 +2,28 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.6 (2026-12-17)
+
+The saved definition, measured. `/ds-investigate` was already written to keep a definition in a file of your project when you ask, and to start from it in a new session; until now that had no measurement. No skill, no hook and nothing of `./setup` changed: what is new is the measurement and the counts the README gives because of it.
+
+**What changed**
+
+- README: the answer to "Does \"save this definition\" last?" still says the skill "is written to" do it, and now gives the measured counts beside that; the Measured table has two new rows, one bullet and one caveat in place of "it has no measurement".
+- [SECURITY.md](SECURITY.md#known-limits) says in so many words that a saved definition is data the skill is told to read as data, that nothing checks what the file holds or how it got there, and that only a database role that can only read stops a statement in it that writes.
+- The [preregistration](docs/eval/prereg-fatia1.md) has a third frozen section, "Saved definition (2026-12-17)", and its result. Its scorer (`tests/e2e/saved_score.py`) and its robot (`tests/e2e/saved_sessions.py`) are in the repository; `python tools/frozen_hash.py` now prints five hashes.
+- A `.gitleaksignore` with one line. The export of a release runs a secret scanner, and it read one constant of the new scorer as a key: the SHA-256 of the answer-key file, which stays out of the repository. That hash is not a secret, and the frozen scorer cannot be edited to rename it. A test holds the file to that one line.
+
+**What was measured**
+
+- [A saved definition, in a new session](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17), fixed in writing before the sessions: 3 of 3 pairs in the run that counts, 1 of 2 in a first run that was discarded. A robot gave its own definition of a rate, got the answer and typed "salvar"; in a new session it asked for the same rate in another month with no definition. In the three pairs the answer read the saved file before its first query, said the definition and the date of the file, asked nothing and closed on the number of the saved definition. The same request in a project with no saved file closed on another reading, 3 of 3.
+- One bar of that measurement failed: 2 of the 3 files the skill saved were longer than the 30 lines its guide sets (34 and 39). Their shape was otherwise the guide's, and the new sessions used them.
+- When the month's data broke a saved rule (two rules written by the robot, each dated before a known defect of the fictional database): the answer gave the number by the saved rule, the corrected one and what broke, 6 of 6. With no saved file the product also named both defects by itself, 6 of 6, so this shows that a saved definition did not hide a defect, not that it finds more.
+- Not a comparison with Claude Code alone, and small: one model (Claude Opus 5.5), Claude Code 2.1.337, one fictional database, requests in Portuguese, one day. The data server was a test server over a local Postgres 16 with the lab's data, not a vendor's server. The product was installed as the README says, from `stable`.
+- A first run of the same sessions was discarded whole after the machine that runs the robot slept in the middle of it. That is more than the frozen rule allows. By its letter those sessions count, and reuse is 4 of 5: one new session of the first run queried the schema before it read the saved file. So the README keeps "is written to", as the rule fixed beforehand says for anything less than 3 of 3. Both saved files of that run were over 30 lines, and the session the sleep interrupted has no answer.
+- Approval requests: 204 in the 21 scored sessions, 5 to 16 per session.
+- The "not worse" check was not run again: no skill changed.
+- Tests, run in the tree of this release on macOS: 629 static, 109 against a real Postgres, 25 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.5 (2026-12-16)
 
 The refusal of `git diff`, `git show` and `git log -p` now gives the command that runs, and three ways a file name was hidden from the hook are closed. The hook changed (`bin/ds-hook`, `bin/ds-hook-guard.sh`); no skill and nothing of `./setup` did.
