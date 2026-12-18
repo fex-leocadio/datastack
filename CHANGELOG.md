@@ -2,6 +2,23 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.7 (2026-12-18)
+
+The saved definition gets a name: Metric Lock. Only the README changed, with one line of its test, the version and this entry. No skill, no hook and nothing of `./setup` changed, and nothing new was measured.
+
+**What changed**
+
+- README: a new section, [Metric Lock](README.md#metric-lock), right after the demo. "The package-lock of your metrics": a lockfile pins the version of a package, and Metric Lock pins the definition of a metric you approved. Say "save" after an answer, and `/ds-investigate` is written to keep that definition in a file of your project (`.datastack/metrics/`) and to start from it when you ask for that metric again. The promise is the same definition for the same question, as an instruction the skill follows: nothing enforces it. It is not the same number, and not a right number.
+- `tests/t0/test_readme.py` holds the list of the README's sections, and the list has the new one.
+- The name is in the README, in this entry and in that line of the test, and nowhere in the skills. On screen they still say "definition" and "saved", and [SECURITY.md](SECURITY.md#known-limits) and the entries below still say "a saved definition": it is the same file and the same behaviour. It is not the read-only lock of the connection.
+
+**What was measured**
+
+- Nothing new. The section gives the reuse counts of [the measurement of the entry below](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17): a new session started from the saved definition in 3 of 3 pairs in the run that counts and 1 of 2 in a first run that was discarded, 4 of 5 together. The second request asked for the same rate in another month, with no definition.
+- The control was the same product in a project with no saved file, not Claude Code alone: there the same request closed on another reading, 3 of 3 in the run that counts. One model (Claude Opus 5.5), one fictional database.
+- The "not worse" check was not run again: no skill changed.
+- Tests, run in the tree of this release on macOS: 629 static, 109 against a real Postgres, 25 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.6 (2026-12-17)
 
 The saved definition, measured. `/ds-investigate` was already written to keep a definition in a file of your project when you ask, and to start from it in a new session; until now that had no measurement. No skill, no hook and nothing of `./setup` changed: what is new is the measurement and the counts the README gives because of it.

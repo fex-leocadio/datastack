@@ -75,6 +75,15 @@ Claude: 15,406 appointments were completed in September 2026 (1–30 September, 
 
 </details>
 
+## Metric Lock
+
+**The package-lock of your metrics.** A lockfile pins the version of a package. Metric Lock pins the definition of a metric you approved: ask for that metric again, for another month, and the answer is written to start from that definition, not from a new reading of your words.
+
+- **How:** when an answer has the definition you want, say "save". `/ds-investigate` is written to keep it in one file, which Claude Code shows you and asks about before it is written, and to start from it in a new session, saying which definition it used and from when.
+- **Where:** `.datastack/metrics/<name>.md` in your project: the rule in plain words and its query; the skill is told to put no result there. Yours to commit or not.
+- **Measured:** in [a small test](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17) on Claude Opus 5.5 and one fictional database, a new session started from the saved definition in 3 of 3 pairs in the run that counts and 1 of 2 in a first run that we discarded, 4 of 5 together. The same request in a project with no saved file closed on another reading, 3 of 3 in the run that counts.
+- **What it is not:** a claim that the number is right, or a comparison with Claude Code alone. It pins the definition, not the number, and nothing enforces it: the file is text the skill is told to read as data ([SECURITY.md](SECURITY.md#known-limits)). It is not the read-only lock of [Security](#security).
+
 ## Measured
 
 Every number is in the [preregistration and results](docs/eval/prereg-fatia1.md), under a rule fixed before the sessions ran.

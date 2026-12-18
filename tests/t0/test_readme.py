@@ -253,7 +253,7 @@ def test_the_top_of_the_readme_is_short_and_its_badges_are_few(root):
     assert not re.search(r"\bnot (?:run|shown|tested|verified|supported)\b|unverified|experimental", top), "the limits come after the top, once, with their link (HQ, 2026-12-10)"
     assert "(#measured)" in top, "the badge of the test against the agent alone points at the measurement"
     sections = re.findall(r"^## (.+)$", readme, re.M)
-    assert sections == ["Demo", "Measured", "The method", "Support matrix", "Skills", "Vision", "Use it if / Skip it if", "Security", "Install details", "FAQ", "More"], sections
+    assert sections == ["Demo", "Metric Lock", "Measured", "The method", "Support matrix", "Skills", "Vision", "Use it if / Skip it if", "Security", "Install details", "FAQ", "More"], sections
 
 
 def test_every_badge_and_link_of_the_top_is_well_formed_markdown(root):
