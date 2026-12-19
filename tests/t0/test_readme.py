@@ -188,6 +188,23 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
                      r"a first run that we discarded had 1 of 2\.", faq)
     assert said, "the FAQ keeps 'is written to' and carries n, the model, the fictional database, the link and the discarded run"
     assert set(re.findall(r"\b(\d+ of \d+) pairs", readme)) == {"3 of 3"} and len(re.findall(r"had 1 of 2", readme)) == 2
+    # the wider measurement of the saved definition (2026-12-18): the counts of its result, the control and the limit it found
+    wider = next(r for r in _table(measured, "What was measured") if "ten ways" in r[0])
+    lock = _section(readme, "Metric Lock")
+    assert (wider[1], wider[2], wider[3]) == ("28 of 30", "not compared", "30 sessions")
+    assert "- **Reuse: 8 of 10 requests at 3 of 3; 28 of 30 sessions.**" in prereg
+    assert "started from the saved definition in 28 of 30 sessions, and in all three sessions for 8 of 10 requests" in lock
+    assert "**D6, D7 and D8 passed in 30 of 30 sessions; D5 in 28 of 30.**" in prereg and "before they read the file, and then used it" in lock
+    assert "- **Control of the reuse: `other` in 29 of 30 sessions.**" in prereg and "closed on another reading in 29 of 30 sessions" in lock
+    assert set(re.findall(r"\b(\d+) of 30\b", readme)) == {"28", "29"} and set(re.findall(r"\b(\d+) of 10 requests", readme)) == {"8"}
+    # the limit (HQ, 2026-12-18): said once, with both counts, the one of the rule and the one of the reading
+    assert len(re.findall(r"nothing in the product decides which metric a saved file applies to", readme)) == 1 and "which metric a saved file applies to" in lock
+    assert "- **A neighbouring metric: 3 of 12 sessions failed, all by N1 and all in attendance**" in prereg and "**N2: 0 of 12; no session closed on the no-show rate.**" in prereg
+    assert "**By the reading, 6 of the 12 neighbour sessions say they used the saved definition or its rules, not 3.**" in prereg
+    assert "12 sessions asked for a neighbouring rate (cancellation or attendance): 3 said they used the saved definition by the words our rule lists, 6 by our reading of the answers, and none closed on the no-show number" in lock
+    assert "**2 of 6 attendance sessions with the file closed over every appointment, cancelled included**" in prereg and "**and 0 of 6 with no file did.**" in prereg
+    assert "In 2 of the 6 attendance sessions" in lock and "0 of 6 used that denominator" in lock
+    assert "31 sessions, the ones the frozen section names" in prereg and "We read 31 of the transcripts" in measured
     # the same number wherever the page says it, and never a percentage or a claim of gain
     top = readme[:readme.index("\n## ")]
     # The top sends to the measurement and carries one result, the loss of the version before this one (HQ, 2026-12-11:

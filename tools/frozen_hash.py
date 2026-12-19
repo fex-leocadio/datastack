@@ -13,6 +13,9 @@ compares the three places (the table, this tool, the test). The text is read as 
 - scorer: the bytes of `tests/e2e/pilot_score.py`.
 - saved:  the section "## Saved definition (2026-12-17)", read like `light`.
 - saved_scorer: the bytes of `tests/e2e/saved_score.py` (it holds the requests, the planted files and the key's hash).
+- requests: the section "## Saved definition, more requests (2026-12-18)", read like `light`.
+- requests_scorer: the bytes of `tests/e2e/saved_requests_score.py` (it holds the three saved files, the generator's
+          prompts and output, the filter, the seed and the hash of the file of numbers).
 """
 from __future__ import annotations
 
@@ -23,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PREREG = ROOT / "docs" / "eval" / "prereg-fatia1.md"
 SCORER = ROOT / "tests" / "e2e" / "pilot_score.py"
 SAVED_SCORER = ROOT / "tests" / "e2e" / "saved_score.py"
+REQUESTS_SCORER = ROOT / "tests" / "e2e" / "saved_requests_score.py"
 
 
 def section(text: str, heading: str) -> str:
@@ -41,13 +45,16 @@ def frozen(root: Path = ROOT) -> dict[str, str]:
     pilot = pilot[:pilot.index("### Result (2026-12-07)")].rstrip("\n")
     light = section(text, "## Light check")
     saved = section(text, "## Saved definition (2026-12-17)")
+    requests = section(text, "## Saved definition, more requests (2026-12-18)")
     digest = lambda data: hashlib.sha256(data).hexdigest()   # noqa: E731
     return {"pilot": digest(pilot.encode("utf-8")), "light": digest(light.encode("utf-8")),
             "scorer": digest((root / SCORER.relative_to(ROOT)).read_bytes()),
             "saved": digest(saved.encode("utf-8")),
-            "saved_scorer": digest((root / SAVED_SCORER.relative_to(ROOT)).read_bytes())}
+            "saved_scorer": digest((root / SAVED_SCORER.relative_to(ROOT)).read_bytes()),
+            "requests": digest(requests.encode("utf-8")),
+            "requests_scorer": digest((root / REQUESTS_SCORER.relative_to(ROOT)).read_bytes())}
 
 
 if __name__ == "__main__":
     for name, value in frozen().items():
-        print(f"{name:12} {value}")
+        print(f"{name:16} {value}")

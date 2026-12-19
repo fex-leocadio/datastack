@@ -19,6 +19,8 @@ FROZEN = {
     "scorer": "c468bbdbaa903d63f65384e5584548c3be77cf3ff10e182d7fb87f3847efa2f8",   # 2026-12-08, with the light check
     "saved": "6504fa7a15afa50be5b91c027c35bf356dece4f3a988c858d59eb4f5684c926c",     # 2026-12-17
     "saved_scorer": "8a271ebd00ad78e67277a7497e3ff1601ec31e17bd0f6d36b3025282c4c23e97",   # 2026-12-17, with "Saved definition"
+    "requests": "f1cc2a4082a6c2c3922f98359ff615a4ae0d4d85dedd080ee219db864db69201",     # 2026-12-18
+    "requests_scorer": "e1b1b24aec8fd112a809050209e345f9127a821e944e23dfd70533069813004a",   # 2026-12-18, with "Saved definition, more requests"
 }
 
 
@@ -42,7 +44,7 @@ def test_the_tool_reads_the_sections_as_the_robot_does(root):
 
 
 def test_a_changed_word_in_a_frozen_section_or_in_the_scorer_changes_its_hash(tmp_path, root):
-    for rel in ("docs/eval/prereg-fatia1.md", "tests/e2e/pilot_score.py", "tests/e2e/saved_score.py"):
+    for rel in ("docs/eval/prereg-fatia1.md", "tests/e2e/pilot_score.py", "tests/e2e/saved_score.py", "tests/e2e/saved_requests_score.py"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes((root / rel).read_bytes())
     assert frozen_hash.frozen(tmp_path) == FROZEN
@@ -64,3 +66,10 @@ def test_a_changed_word_in_a_frozen_section_or_in_the_scorer_changes_its_hash(tm
     saved_scorer = tmp_path / "tests" / "e2e" / "saved_score.py"
     saved_scorer.write_text(saved_scorer.read_text(encoding="utf-8").replace("BAND_PP = 0.30", "BAND_PP = 0.50"), encoding="utf-8")
     assert frozen_hash.frozen(tmp_path)["saved_scorer"] != FROZEN["saved_scorer"]
+    saved_scorer.write_text(saved_scorer.read_text(encoding="utf-8").replace("BAND_PP = 0.50", "BAND_PP = 0.30"), encoding="utf-8")
+    prereg.write_text(original.replace("and not after `não`", "and not after `nunca`"), encoding="utf-8")
+    moved = frozen_hash.frozen(tmp_path)
+    assert moved["requests"] != FROZEN["requests"] and moved["saved"] == FROZEN["saved"] and moved["requests_scorer"] == FROZEN["requests_scorer"]
+    requests_scorer = tmp_path / "tests" / "e2e" / "saved_requests_score.py"
+    requests_scorer.write_text(requests_scorer.read_text(encoding="utf-8").replace("SEED = 20261218", "SEED = 20261219"), encoding="utf-8")
+    assert frozen_hash.frozen(tmp_path)["requests_scorer"] != FROZEN["requests_scorer"]

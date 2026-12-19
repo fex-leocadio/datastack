@@ -2,6 +2,28 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.0.8 (2026-12-18)
+
+Metric Lock, measured wider: the saved definition of one rate, asked in fourteen ways. No skill, no hook and nothing of `./setup` changed. What is new is the measurement, the counts the README gives because of it, and one limit it found.
+
+**What changed**
+
+- README, [Metric Lock](README.md#metric-lock): a line with the new counts, and a line with the limit: nothing in the product decides which metric a saved file applies to. The model does, from the file's name and the request.
+- README, [Measured](README.md#measured): one new row, one sentence and one caveat.
+- The [preregistration](docs/eval/prereg-fatia1.md) has a fourth frozen section, "Saved definition, more requests (2026-12-18)", and its result. Its scorer (`tests/e2e/saved_requests_score.py`), its robot (`tests/e2e/saved_requests_sessions.py`) and the test of the scorer on made-up answers (`tests/t0/test_saved_requests_score.py`) are in the repository; `python tools/frozen_hash.py` now prints seven hashes.
+- `tests/t0/test_readme.py` holds the new counts of the README to the result page.
+
+**What was measured**
+
+- [The saved files a day later, asked in ten ways](docs/eval/prereg-fatia1.md#saved-definition-more-requests-result-2026-12-18), fixed in writing before the sessions. The three files the product saved in the measurement of 2026-12-17 (the 0.0.6 entry) went into new projects, and a robot asked for the same rate with the request of that measurement, six rewordings and three other months, three sessions each. The new session started from the saved definition in 28 of 30 sessions, and in all three sessions for 8 of 10 requests. The 2 sessions that fell short failed one bar: they listed the tables and columns of the database before they read the saved file. After that they said the definition and its date, asked nothing and closed on its rate, as the other 28 did.
+- The control was the same product in a project with no saved file, not Claude Code alone: there the same requests closed on another reading in 29 of 30 sessions.
+- A neighbouring rate, with the no-show definition saved (cancellation and attendance, two wordings each, 12 sessions): 3 sessions said they used the saved definition by the words the rule lists, all three in attendance, and none closed on the no-show number. Reading the 12 answers, 6 say they used the saved definition or its rules. In 2 of the 6 attendance sessions the answer took the saved definition's denominator; with no saved file, 0 of 6 used it. That was fixed beforehand as a count and not a failure, because both denominators can be defended.
+- By the rule fixed before the run, a public text gives these counts and does not say "in every session".
+- Small, and one of a kind: one metric, one model (Claude Opus 5.5), Claude Code 2.1.337, one fictional database on a local Postgres through a test data server, requests in Portuguese, one evening. The files were a day old, written by the product and not edited, and saving was not run again. A second metric that was considered was not measured.
+- All 84 scored sessions were valid; none was run again and none was discarded. Approval requests: 613 in the 84 sessions, 249 in the 42 with the file and 364 in the 42 without.
+- The "not worse" check was not run again: no skill changed.
+- Tests, run in the tree of this release on macOS: 644 static, 109 against a real Postgres, 25 attack cases against the pinned Claude Code binary (2.1.337) with a fake API.
+
 ## 0.0.7 (2026-12-18)
 
 The saved definition gets a name: Metric Lock. Only the README changed, with one line of its test, the version and this entry. No skill, no hook and nothing of `./setup` changed, and nothing new was measured.

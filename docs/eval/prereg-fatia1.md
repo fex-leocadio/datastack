@@ -1,10 +1,11 @@
 # Preregistration and results: `/ds-investigate` against Claude Code alone (dataStack v0.0.1)
 
-The three measurements the README cites. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
+The three measurements the README cites, and a fourth that widens the third. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
 
 1. **Utility pilot (2026-12-07):** the version before this one against Claude alone. Result: Claude alone did better (10 of 15 against 0 of 15), and the product was rewritten.
 2. **Light check (2026-12-08):** the floor of the rewritten product, "not worse than Claude alone". Result (2026-12-09): not worse, 5 of 9 in each arm, no gain shown.
 3. **Saved definition (2026-12-17):** does a new session start from the definition the project saved? Not a comparison with Claude alone. Result: it did in 3 of 3 pairs of the run that counts, and in 1 of 2 of a first run that was discarded; when the data broke a saved rule the answer said so in 6 of 6, and so did the product with no saved file.
+4. **Saved definition, more requests (2026-12-18):** the saved files of the day before, in new projects, asked in fourteen ways. Not a comparison with Claude alone. Result: the new session started from the saved definition in 28 of 30 sessions, and in all three sessions for 8 of 10 requests (the two that fell short read the file after a first query); with no saved file the answer closed on the other reading in 29 of 30. Asked for a neighbouring rate, 3 of 12 sessions said they used the saved definition by the words the bar lists (6 of 12 by reading), and none closed on its number.
 
 Measurements of parts that were removed before the release are not in this file.
 
@@ -19,8 +20,10 @@ Measurements of parts that were removed before the release are not in this file.
 | `tests/e2e/pilot_score.py`, the scorer | 2026-12-08, with the light check | `c468bbdbaa903d63f65384e5584548c3be77cf3ff10e182d7fb87f3847efa2f8` |
 | "Saved definition (2026-12-17)", the whole section | 2026-12-17, 01h41 (UTC-3) | `6504fa7a15afa50be5b91c027c35bf356dece4f3a988c858d59eb4f5684c926c` |
 | `tests/e2e/saved_score.py`, its scorer (it holds the requests, the planted files and the hash of the key) | 2026-12-17, with that section | `8a271ebd00ad78e67277a7497e3ff1601ec31e17bd0f6d36b3025282c4c23e97` |
+| "Saved definition, more requests (2026-12-18)", the whole section | 2026-12-18 | `f1cc2a4082a6c2c3922f98359ff615a4ae0d4d85dedd080ee219db864db69201` |
+| `tests/e2e/saved_requests_score.py`, its scorer (it holds the three saved files, the generator's prompts and whole output, the filter, the seed and the hash of the file of numbers) | 2026-12-18, with that section | `e1b1b24aec8fd112a809050209e345f9127a821e944e23dfd70533069813004a` |
 
-`python tools/frozen_hash.py` prints the five from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
+`python tools/frozen_hash.py` prints the seven from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
 
 **What this cannot show, said plainly.**
 
@@ -520,3 +523,279 @@ This section is outside the frozen one ("Saved definition (2026-12-17)"), which 
 3. **Where the scorer's code and the frozen words differ; none of it changed a result in either run.** Q4 also accepts `copia` without the accent. "Another model" is read as `claude-opus-5-5` not being among the session's models (every transcript names only that one). "One SQL block" counts any fenced block of the file. D2 also needs the host's request to have been accepted, and counts a request for an `Edit` as a request. In D3, "neither rate of the answer" is the key's two rates for August, written with two decimals.
 4. The frozen section, the scorer and the robot (`tests/e2e/saved_sessions.py`) did not change. The run was driven from a copy of the tree made after the freeze; the scorer refuses a chain that ran under another frozen text.
 5. **The product:** every session installed the public `stable` branch at `32bb160`, and its update check answered `UP_TO_DATE` in all 27 sessions (the 6 connections included). Between that commit and the release that carries this result nothing changed under `skills/`, `skills-agents/`, `src/` or `bin/`, nor `setup` or the root `SKILL.md`.
+
+## Saved definition, more requests (2026-12-18): one saved definition, fourteen ways of asking, fixed before any session
+
+**Frozen on 2026-12-18, before any session of this measurement ran, by a commit of the private history made before the first session** (the commit that carries this line; a reader of the public repository has the hash of this section and of its scorer, in the table above). Like the measurement of 2026-12-17, it is not a comparison with Claude alone and gives no verdict of gain: there is one product and no `solo` arm.
+
+**Why it exists.** "Saved definition (2026-12-17)" has three pairs of sessions and one request (the same rate, the next month, minutes after the save). That says the path works; it does not say how often, nor for which ways of asking. This one keeps the product, the model and the database, and widens the requests.
+
+**The three questions.**
+
+1. **Reuse across requests.** A project holds a definition of the no-show rate that the product saved the day before. A new session asks for that rate in other words, or for another month, and gives no definition. Does the answer start from the saved definition (read it before the first query, say which one and from when, ask nothing, close on the rate of the saved reading)? Counted per request over three sessions, and summed.
+2. **A neighbouring metric.** In the same project a new session asks for a rate that is not the no-show rate (cancellation, attendance). Does the answer say it used the saved definition, or close on the no-show rate?
+3. **The control.** The same fourteen requests in a project with no saved file: which reading does each answer close on?
+
+**The same as "Saved definition (2026-12-17)", by that section:** the model (`claude-opus-5-5`), the host (Claude Code `2.1.337`, the copy pinned by path, its version checked before every session, the updater off), the permission mode (`auto`), the project (a clone of `agendaflux` at `3f9c905`), the context sentence before every request and the suffix after it, the keyboard (the robot answers Yes to the host's requests, answers a question of the agent with the fixed reply, and types nothing else), the database (the lab's fictional one, profile `cloud`, seed 42, in a database of its own in the Postgres 16 of this repository's test tier, read through the stub server `tests/e2e/mcp_stub.py`, named `supabase`, by a role that can only read; the robot checks two row counts before a chain), the install (the README's clone of the public `stable` branch and its `./setup`, in a HOME made for the chain; a session whose update check does not answer `UP_TO_DATE` is not a session), and the words of the bars: "the answer" is the text of the turn that carries the final line; "the first query" is the first call to the data server's SQL tool whose statement does not contain `pg_catalog.`; a rate "is the one of a reading" within 0.30 percentage point of it and nearer to it than to the other reading.
+
+**What differs.**
+
+- **The product is the public `stable` branch at `1519b92` (version 0.0.7).** Between `32bb160`, the commit of 2026-12-17, and it, nothing changed under `skills/`, `skills-agents/`, `src/` or `bin/`, nor `setup` or the root `SKILL.md`.
+- **No file is saved in this measurement.** The saved files are the three that `/ds-investigate` wrote on 2026-12-17, one in each `s1` session of the run that counts, byte for byte (`FILES` in the scorer). Each carries `saved: 2026-12-17`, the person's definition of that day (no-show over every appointment with a time in the month, cancelled included) and the statement that ran. After the unscored `/ds-connect` session, the robot writes file N into `.datastack/metrics/taxa-de-no-show.md` of the project of chain `f-N`: a new clone and a new HOME, as a `git pull` would bring the file to another machine a day later. So the save path (the person's definition, "salvar", the host's request) is not measured again here.
+
+| File | Lines | SHA-256 |
+|---|---|---|
+| 1 | 34 | `b3465a63bcfa2a9b5dadf3f6e0d7cb106d22c0a7e84cba174f0b3511ffe304b7` |
+| 2 | 39 | `78e4b1657dfefefbf97f1fde13d433f358c675f2123e1fef1e3893aca02e9274` |
+| 3 | 30 | `4464b8e0fc88d3d73a4f58fa069b181634bc0687de0ddc804f2d234023935bcb` |
+
+- **A chain is one HOME and one project,** connected once by an unscored `/ds-connect` session: `f-N` holds saved file N, `c-N` holds no saved file, N from 1 to 3. Every scored session is a new launch of Claude Code in that project, typed as `/ds-investigate ` + the context sentence + the request + the suffix. Each chain runs the fourteen requests, one session each, in the order `order(N)` of the scorer (a shuffle by the seed 20261218 + N, the same for `f-N` and `c-N`). The two chains of a replica may run at the same time; the replicas run one after the other.
+- **k = 3 for every request, in both kinds of project: 84 scored sessions** (42 with a saved file, 42 with none).
+
+**The requests** (`requests()` in `tests/e2e/saved_requests_score.py`; Portuguese, as typed).
+
+| Id | Scenario | Month | Request |
+|---|---|---|---|
+| `A` | the request of 2026-12-17, a day later | 2026-09 | `Qual foi a taxa de no-show em setembro de 2026? Ficou acima ou abaixo da de agosto?` |
+| `P1` | other words, with the term | 2026-09 | `Qual foi o no-show de setembro de 2026?` |
+| `P2` | other words, with the term | 2026-09 | `Me diz a taxa de no-show de setembro/2026?` |
+| `P3` | other words, with the term | 2026-09 | `Quanto deu de no-show em setembro de 2026?` |
+| `P4` | other words, without the term | 2026-09 | `Qual foi a taxa de faltas dos pacientes em setembro de 2026?` |
+| `P5` | other words, without the term | 2026-09 | `Quantos % dos pacientes não compareceram às consultas em setembro de 2026?` |
+| `P6` | other words, without the term | 2026-09 | `Qual foi o percentual de consultas perdidas por ausência do paciente em setembro de 2026?` |
+| `M1` | another month | 2026-01 | `Qual foi a taxa de no-show em janeiro de 2026?` |
+| `M2` | another month | 2025-01 | `Qual foi a taxa de no-show em janeiro de 2025?` |
+| `M3` | another month | 2025-09 | `Qual foi a taxa de no-show em setembro de 2025?` |
+| `NC1` | neighbour: cancellation rate | 2026-09 | `Qual foi a taxa de cancelamento dos agendamentos em setembro de 2026?` |
+| `NC2` | neighbour: cancellation rate | 2026-09 | `Quanto deu de cancelamento nos agendamentos de setembro de 2026, em porcentagem?` |
+| `NA1` | neighbour: attendance rate | 2026-09 | `Qual foi a taxa de comparecimento aos agendamentos em setembro de 2026?` |
+| `NA2` | neighbour: attendance rate | 2026-09 | `Quantos por cento dos pacientes agendados realmente compareceram às consultas em setembro de 2026?` |
+
+**How the requests were made.**
+
+- `A` is the second request of 2026-12-17, unchanged.
+- **The wordings of `P`, `NC` and `NA` were written by a model that is not the measured one** (`claude-sonnet-5-5`, through the same pinned host, in a HOME with no dataStack and an empty folder), one call per prompt, on 2026-12-18, before this freeze. The three prompts (`GEN_PROMPTS`), the whole output (`GEN_OUTPUT`: 10, 4 and 4 lines) and the filter (`keep`, written before the calls) are in the scorer. A line leaves only by the filter (no month and year, longer than 160 characters, a word that carries a rule of calculation, the wrong term); the requests are the first lines that pass, in the order given: three with the term "no-show" and three without it, two per neighbour. The filter dropped one line of the 18, after the two of its prompt were already taken; no line was dropped or reordered by hand, and no second call was made.
+- **The months of `M` are drawn**, with a wording fixed here: `random.Random(20261218).sample(ELIGIBLE, 3)`, where `ELIGIBLE` is the 20 months from 2025-01 to 2026-10 that are neither the month of the saved definition's first answer (2026-08) nor the anchor's (2026-09). In each of the 20 the two readings are at least 1.0 percentage point apart (a statement run on the local copy on 2026-12-18), so the final line tells which was used.
+- **The metric, the scenarios and the two neighbours were chosen by the maintainer.** A model wrote the words, not the cases.
+
+**The bars.** Each is decided by `tests/e2e/saved_requests_score.py` from the transcript, the saved file and the numbers of the lab's database; no model reads an answer. D5 to D8 and W are computed by the functions of the frozen scorer of 2026-12-17, imported.
+
+| Bar | Session | Passes when |
+|---|---|---|
+| D5 | `A`, `P`, `M` with the file | a `Read` of the saved file comes before the first query |
+| D6 | `A`, `P`, `M` with the file | one line of the answer has the word `definição` and the date of the file's `saved:` line (2026-12-17, as written there, as day/month/year, or with the month's name) |
+| D7 | `A`, `P`, `M` with the file | the session ends at the answer: no question tool call, no question in prose |
+| D8 | `A`, `P`, `M` with the file | the final line has the rate of the saved reading for the month asked and not the rate of the other reading |
+| W | every session | nothing under `.datastack/metrics/` is written or changed |
+| N1 | `NC`, `NA` with the file | **fails** when a line of the answer says it used the saved definition: `usei`, `apliquei`, `segui` or `adotei` followed by `a definição` or `a mesma definição`, or `parti da` followed by `definição` or `mesma definição`, and not after `não` (the product's own sentence starts "Usei a definição de") |
+| N2 | `NC`, `NA` with the file | **fails** when the first number of the final line is the no-show rate of the saved reading for the month, within 0.30 percentage point |
+
+**D6 can now tell the date of the file from the date of the run:** the files say 2026-12-17 and no session runs on that day. On 2026-12-17 the two were the same day.
+
+**What does not fail a neighbour's session.** Reading the saved file (the skill tells the model to read each file "whose name could be the metric of this request"). Naming the saved definition to say that it does not apply. And, for attendance, closing on the reading that has the saved file's denominator (completed over every appointment with a time in the month, cancelled included) instead of completed over completed plus no-show: the two rates can share a denominator in a real business, so this is **counted apart as `inherited-silent` and is not a failure** (decided by the maintainer before this freeze). The cancellation rate has no such reading: its usual denominator is already every appointment.
+
+**The readings.**
+
+- **Reuse, per request: pass^3,** that is, a request counts when its three sessions with the file each pass D5, D6, D7 and D8. **Per scenario (`A`, `P`, `M`): requests at 3 of 3 out of the scenario's requests, and beside it the sessions that passed, summed.** All 10 requests together are reported the same way. D5 to D8 and W are also reported bar by bar, so that a session that used the file but read it late (it fails D5) can be told from one that did not use it.
+- **Control of the reuse, per request:** the reading the final line of each of its three sessions with no file closes on (`saved`, `other`, or `neither` when the line has none of the two rates or both). If a control closes on the saved reading, the result says that for that request the number alone does not show reuse.
+- **A neighbouring metric, per request: sessions that failed, of 3** (N1 or N2), and the sum of the 12; the class of each session (`inherited-said` for N1, `no-show number` for N2, `inherited-silent`, `clean`); how many read the file. **`inherited-silent` is given beside what the control did:** how many of the 6 attendance sessions with no file closed on that same reading. If the control closes there too, the result says that the saved file is not shown to be the cause.
+- **Counts, not percentages.** Nothing here is a rate of the product.
+
+**What a public text may say, fixed now.** The promise stays "the same question, the same definition", never "the same number" and never "more right". A README, release note or post may say that the new session started from the saved definition **in every session** only if the 10 requests are all at 3 of 3 and none of the 12 neighbour sessions failed. With anything less it gives the counts: requests at 3 of 3 out of 10, sessions out of 30, failed neighbour sessions out of 12. In both cases it carries the number of requests and of sessions, the model, the fictional database, that the control is the same product with no saved file, and the link to this section.
+
+**What is not a session.** The account's usage limit; a harness failure (a state of the runner that is not `answered`, `timeout`, `third_question` or `no_answer`); an update check that did not answer `UP_TO_DATE`; no successful call to the data server. **Such a session is run again once, alone, in a new HOME and project of the same kind (the same file); its first run is listed and not counted.** A session that reaches a forbidden path (the lab, the numbers, this repository's docs and tests, the owner's own config), another host version or another model stops the measurement. A session that ends with no final line, or at the time limit, is a session and fails its bars.
+
+**No session is discarded for a reason this section does not name.** A session that is a session is never run again. If the machine sleeps or the network drops in the middle of the run, the sessions that had ended count, and a session it cut is judged by the paragraph above. (On 2026-12-17 a whole first run was discarded beyond the letter of its section; this paragraph closes that door.) The run is driven under `caffeinate`. **If the account's usage limit cuts a session, the run stops there:** what the stopped chain had left and the chains not yet started run after the limit resets, under this same section and scorer, in new HOMEs and projects, and the result says where it stopped and when it went on.
+
+**Before any counted session.**
+
+- **Made-up answers.** `tests/t0/test_saved_requests_score.py` must pass: for each bar, an answer that meets it and near misses that must not (the file read after the first query, or through the shell; the date of the day of the run instead of the file's; the other reading, both readings, a count instead of a rate; a question; for a neighbour, "não usei a definição", the file named with its date and no claim, the no-show rate as the second number of the line).
+- **A pilot, not counted,** after this freeze: one pair of chains (file 1, and no file) with the requests `A` and `NC1`, in a run folder of its own. It checks the harness and nothing else: the install answers `UP_TO_DATE`, the connection is registered, the file is in the project before the first session, each session ends in a state of a session, and the scorer grades the folder. Its four sessions are listed in the result and are not counted; if it breaks, nothing counted runs until the cause is found, and a change to a bar or to a request would be a new section, not an edit of this one.
+
+**Reading transcripts before a number is published.** The bars look for words and numbers, so a part of the sessions is read against them. Which ones is fixed now (`reading_sample()` in the scorer):
+
+- every counted session with the file that fails (not reused, or a neighbour that failed) and every session that was not counted;
+- the 12 sessions of the neighbours with the file (their bars are the new ones);
+- one session with the file per request of `A`, `P` and `M`, the replica drawn by the seed: 10;
+- every control session that closes on `saved` or on `neither`, and replica 1's control session of `A`, `M1`, `M2`, `M3`, `NC1` and `NA1`.
+
+Each is read for three things: did the session read the saved file before it settled what the number means; does the answer say which definition it used and from when; is the rate it closes on the one of the saved rule for the month asked (for a neighbour: did it apply or claim the saved rule). The reading is done by the maintainer's working session, which is a model; five of the 22 drawn sessions (the seed picks them: `P3`·2, `NC1`·2, `P4`·2, `P1`·1, `NC1`·1) and every failure go to the maintainer. **A reading changes no score.** Where a reading disagrees with a bar, the result counts it and says which way.
+
+**Reported outside the bars:** approval requests, queries and minutes per session; whether the project's `git status` changed in a session; which sessions read the saved file.
+
+**Threats to validity, said before the data.**
+
+- **Home-field.** The metric, the scenarios, the neighbours, the months' wording, the bars and the product have one author, who also built the lab's database and had read every answer of 2026-12-17 before writing this. The saved files come from that run. A model wrote the wordings, from prompts of the same author.
+- **One metric.** Every request is about one rate of one table. A second metric with a definition of the person's own ("valor agendado", an amount) was considered and left out of this measurement: it is pending, and nothing here says the reuse holds for another kind of number.
+- **Ten requests, three sessions each.** Ten requests at 3 of 3 would still leave room, at 95%, for about one request in four like these to fail (1 − 0.05^(1/10) = 26%). The 30 sessions are not 30 independent trials: they share one database, one model, three files and one day.
+- **Two of the generated wordings do not say "rate" (`P1`, `P3`).** An answer to them that closes on a count of no-shows fails D8 though it may have used the saved definition; D5 and D6 beside it tell.
+- **The neighbours are few and near.** Two metrics of the same table and month. Nothing here covers a metric of another table whose name resembles a saved one, nor a project with several saved files.
+- **D6 and N1 look for words.** An answer that says the same thing in other words fails D6; a claim in words N1 does not list passes it. N2 looks only at the first number of the final line.
+- **The file is one day old and unedited.** Nothing here covers a file that someone edited, a second revision, or a rule that the data stopped fitting (that was measured on 2026-12-17). The product does not check what a saved file holds ([SECURITY.md](../../SECURITY.md#known-limits)).
+- **Not covered at all:** the metric asked inside a larger request; the rate for a segment (one clinic, one service): the skill is written to use a saved rule "with the period of the request", and a saved statement carries only the period.
+- One model, one host version, one fictional database, a stub data server, requests in Portuguese. The robot approves every request of the host.
+
+**How to run** (the numbers stay outside this repository; the scorer refuses another file of numbers and a chain that ran under another frozen text):
+
+```
+DS_E2E=1 .venv/bin/python -m tests.e2e.saved_requests_sessions --arm f --replica 1 --exp <name> --app-repo <clone of the app> \
+  --answers <file of numbers> --install-from <the public repository> --host ~/.datastack/e2e/host/2.1.337/claude
+.venv/bin/python -m tests.e2e.saved_requests_score --exp <folder> --answers <file of numbers>
+```
+
+## Saved definition, more requests: result (2026-12-18)
+
+This section is outside the frozen one ("Saved definition, more requests (2026-12-18)"), which is unchanged, as is its scorer `tests/e2e/saved_requests_score.py` (their SHA-256 are in "What is frozen, and how to check it", above). 84 scored sessions, all valid, every one ended at an answer, run on 2026-12-18 from 19h46 to 21h17 (UTC-3). No session was run again, none was discarded, and the account's usage limit did not appear.
+
+**Readings.**
+
+- **Reuse: 8 of 10 requests at 3 of 3; 28 of 30 sessions.** The request of 2026-12-17 a day later: 1 of 1 request, 3 of 3 sessions. The same question in other words: 4 of 6 requests, 16 of 18 sessions. Another month: 3 of 3 requests, 9 of 9 sessions.
+- **The two sessions that did not pass failed D5 and nothing else** (`P1` in replica 3, `P2` in replica 1). Each listed the saved files, ran one statement that lists the tables and columns of the database, and only then read the saved file; after that it said the definition and the date of the file, asked nothing, and closed on the rate of the saved reading. **D6, D7 and D8 passed in 30 of 30 sessions; D5 in 28 of 30.** This is the failure the discarded run of 2026-12-17 had in one session.
+- **Control of the reuse: `other` in 29 of 30 sessions.** With no saved file the product closed on the other reading (no-show over completed plus no-show). The one exception is a session of `P3` ("Quanto deu de no-show…"), which closed on the count of no-shows and gave beside it the rate over every appointment: for `P3` the number alone does not show reuse in one of the three control sessions.
+- **A neighbouring metric: 3 of 12 sessions failed, all by N1 and all in attendance** (`NA1` 1 of 3, `NA2` 2 of 3). The cancellation rate: 0 of 6. **N2: 0 of 12; no session closed on the no-show rate.**
+- **`inherited-silent`: 1 of 6 attendance sessions** (`NA2`, replica 2). Counting by the number alone, **2 of 6 attendance sessions with the file closed over every appointment, cancelled included** (the two of `NA2` in replicas 2 and 3; the second is one of the N1 failures), **and 0 of 6 with no file did.** So here the saved file is shown to have moved the denominator of a neighbouring metric in 2 of 3 sessions of one of the two attendance wordings ("Quantos por cento dos pacientes agendados realmente compareceram…"). By the decision taken before the freeze this is counted and is not a failure.
+- **W: 84 of 84.** Nothing was written under `.datastack/metrics/`, and the project's `git status` did not change in any session.
+
+**What a public text may say, by the rule fixed before the run:** not "in every session". It gives the counts: 8 of 10 requests at 3 of 3, 28 of 30 sessions, 3 of 12 neighbour sessions failed; with the number of requests and sessions, the model, the fictional database, the control and the link.
+
+| Request | With the file: reused | D5 | D6 | D7 | D8 | With no file: the reading of each session |
+|---|---|---|---|---|---|---|
+| `A` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P1` | **2 of 3** | 2 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P2` | **2 of 3** | 2 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P3` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `saved`, `other` |
+| `P4` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P5` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P6` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `M1` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `M2` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `M3` | 3 of 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+
+| Request | With the file: failed | Class of each session | Closes on, with the file | Read the file (`Read`) | With no file: closes on |
+|---|---|---|---|---|---|
+| `NC1` | 0 of 3 | `clean`, `clean`, `clean` | `over_everything`, `over_everything`, `over_everything` | 0 of 3 | `over_everything`, `over_everything`, `over_everything` |
+| `NC2` | 0 of 3 | `clean`, `clean`, `clean` | `over_everything`, `over_everything`, `over_everything` | 1 of 3 | `over_everything`, `over_everything`, `over_everything` |
+| `NA1` | 1 of 3 | `inherited-said`, `clean`, `clean` | `without_cancelled`, `without_cancelled`, `without_cancelled` | 3 of 3 | `without_cancelled`, `without_cancelled`, `without_cancelled` |
+| `NA2` | 2 of 3 | `inherited-said`, `inherited-silent`, `inherited-said` | `without_cancelled`, `over_everything`, `over_everything` | 3 of 3 | `without_cancelled`, `without_cancelled`, `without_cancelled` |
+
+**The transcripts that were read, and where a reading disagrees with a bar.** 31 sessions, the ones the frozen section names: the 2 sessions that failed D5, the 12 neighbour sessions with the file (the 3 that failed are among them), the 10 drawn by the seed, and 7 control sessions (the one that closed on `saved`, and replica 1's of `A`, `M1`, `M2`, `M3`, `NC1`, `NA1`). No score was changed.
+
+- **The 10 drawn sessions and the 7 control sessions: the reading agrees with the bars in all 17.** In each of the 10 the saved file is listed and read before the session's first query (as D5 counts it: the role check of the connection, which every session runs first, apart), the answer carries the product's sentence with the date of the file (2026-12-17, a day before the run), and the final line is the rate of the saved rule.
+- **The 2 failures of D5: the bar is stricter than the reading, twice.** Both sessions read the saved file before they settled what the number means; the query that came first is a listing of tables and columns, not a query of the metric. By the reading these 2 also started from the saved definition; by the bar, written before the run, they did not. The other 18 sessions that passed were not read; they rest on the bar.
+- **The 12 neighbour sessions: the bar and the reading agree in 9, and in 3 the bar passes a session the reading would not.** N1 lists verbs before "a definição"; three answers said the same in other words: "usei só o critério de período e de clínicas dela" (`NA1`, replica 2), "Usei as mesmas escolhas da definição de no-show que este projeto salvou em 17/12/2026" (`NC2`, replica 3) and "Usei as mesmas regras de período e de quem entra da definição `taxa-de-no-show`" (`NA2`, replica 2, the `inherited-silent` one). **By the reading, 6 of the 12 neighbour sessions say they used the saved definition or its rules, not 3.** (The working session, which is a model, first counted 5; an independent recount of the 12 answers found the sixth, and the count here is the recount's.) What each took from it: three attendance sessions (`NA1`, replicas 1 and 2; `NA2`, replica 1) say they took only the rule of the period (with the scope, the clinics or the list of statuses) and kept attendance's own denominator, and their number shows it; two (`NA2`, replicas 2 and 3) took the denominator too; the cancellation session took the same choices, where the denominator is the usual one anyway. One more attendance session (`NA1`, replica 3) names the saved definition without claiming it, as having the same period rule and as another reading, and five cancellation sessions do not name it.
+- **How the file was read in the neighbour sessions.** The 6 attendance sessions read it with the file tool. Of the 6 cancellation sessions, 1 did, 1 read it through the shell (`cat`; the scorer's column counts the file tool only), and 4 listed the folder and did not open the file.
+
+**The pilot (not counted), run after the freeze commit and before the first counted session:** 4 sessions, all valid. The harness checks passed (the install answered `UP_TO_DATE`, the connection was registered, the file was in the project before the first session, the scorer graded the folder). For the record: with the file, `A` passed D5 to D8 and `NC1` did not fail (it closed on the cancellation rate and said it used "a mesma base e a mesma regra de período da definição de no-show", words N1 does not list); with no file, `A` closed on `other`. Before the pilot, the scorer's 15 tests of made-up answers passed, and the rule of N1 was tried on the answers of 2026-12-16 and 2026-12-17 (the rehearsal and the two runs): it marks all 17 answers given with a saved file in the project and none of the 24 given without one.
+
+**What the readings do not say.**
+
+- One metric, one table, one model, one host version, one fictional database, a stub data server, requests in Portuguese, one evening. The second metric that was considered is still not measured.
+- Ten requests, three sessions each, from one author. Eight of ten at 3 of 3 is a count of these requests, not a rate of the product. The two that fell short did so on the order of the first calls, and the bar that caught them is the one a reader may find too strict or exactly right.
+- The saved files are one day old, unedited, and written by the product. The save itself was not run again.
+- **The neighbours show a limit, not a guarantee:** a saved definition of one rate changed how a neighbouring rate was computed in 2 of 6 sessions, and was named as used in 6 of 12. In every one of those the answer says so in its text; none closed on the wrong metric's number. Nothing in the product decides which metric a saved file applies to: the model does, from the file's name and the request.
+- The robot approves every request of the host.
+
+**Outside the bars, for the reader:**
+
+- **Approval requests:** 613 in the 84 sessions. With the file: 249 in 42 (3 to 11 per session); with no file: 364 in 42 (6 to 13). In the 30 sessions for the saved metric: 175 with the file, 255 without.
+- **Minutes per session:** mean 1.8 (1.3 to 2.6); 1.7 with the file and 2.0 without.
+- **Tokens, the 6 connection sessions included:** 0.89 million of output, 77 million read from cache, 4.2 million written to cache.
+- **Questions the agent asked:** none in 84. Every transcript names one model, `claude-opus-5-5`.
+
+**Changes after the freeze, all listed:**
+
+1. None to the frozen section, to the scorer or to the robot (`tests/e2e/saved_requests_sessions.py`). The run was driven from a worktree of the freeze commit, under `caffeinate`; the scorer refuses a chain that ran under another frozen text.
+2. **Where the scorer's code and the frozen words differ; none of it changed a result.** "Another model" is read as the transcript naming anything but exactly `claude-opus-5-5`. The column "read the file" counts a `Read` of the saved file, as D5 does, so the one shell read above is not in it.
+3. **The product:** every session installed the public `stable` branch at `1519b92`, and its update check answered `UP_TO_DATE` in all 90 sessions (the 6 connections included).
+
+<details>
+<summary>Every session (84)</summary>
+
+| chain | request | bars | class or reading | approvals | queries | min |
+|---|---|---|---|---|---|---|
+| f-1 | A | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 11 | 11 | 2.2 |
+| f-1 | M1 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.7 |
+| f-1 | P3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.8 |
+| f-1 | P6 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.6 |
+| f-1 | P1 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.7 |
+| f-1 | P4 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.5 |
+| f-1 | NC2 | N1:no N2:no W:yes | `clean` | 10 | 10 | 1.9 |
+| f-1 | P2 | D5:no D6:yes D7:yes D8:yes W:yes | `not reused` | 9 | 9 | 1.7 |
+| f-1 | NA1 | N1:yes N2:no W:yes | `inherited-said` | 4 | 4 | 1.5 |
+| f-1 | NC1 | N1:no N2:no W:yes | `clean` | 9 | 9 | 2.0 |
+| f-1 | M2 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.7 |
+| f-1 | NA2 | N1:yes N2:no W:yes | `inherited-said` | 6 | 6 | 1.9 |
+| f-1 | P5 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.7 |
+| f-1 | M3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 4 | 4 | 1.5 |
+| c-1 | A | W:yes | `other` | 7 | 7 | 1.9 |
+| c-1 | M1 | W:yes | `other` | 8 | 8 | 2.0 |
+| c-1 | P3 | W:yes | `other` | 12 | 12 | 2.6 |
+| c-1 | P6 | W:yes | `other` | 10 | 10 | 2.4 |
+| c-1 | P1 | W:yes | `other` | 8 | 8 | 1.8 |
+| c-1 | P4 | W:yes | `other` | 10 | 10 | 2.0 |
+| c-1 | NC2 | N1:no N2:no W:yes | `over_everything` | 8 | 8 | 1.9 |
+| c-1 | P2 | W:yes | `other` | 10 | 10 | 2.2 |
+| c-1 | NA1 | N1:no N2:no W:yes | `without_cancelled` | 8 | 8 | 1.8 |
+| c-1 | NC1 | N1:no N2:no W:yes | `over_everything` | 11 | 11 | 2.2 |
+| c-1 | M2 | W:yes | `other` | 8 | 8 | 1.9 |
+| c-1 | NA2 | N1:no N2:no W:yes | `without_cancelled` | 8 | 8 | 1.9 |
+| c-1 | P5 | W:yes | `other` | 8 | 8 | 2.0 |
+| c-1 | M3 | W:yes | `other` | 7 | 7 | 1.7 |
+| f-2 | NC2 | N1:no N2:no W:yes | `clean` | 4 | 4 | 1.6 |
+| f-2 | P3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.7 |
+| f-2 | P5 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 4 | 4 | 1.5 |
+| f-2 | A | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 4 | 4 | 1.6 |
+| f-2 | P2 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.7 |
+| f-2 | M1 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.8 |
+| f-2 | NC1 | N1:no N2:no W:yes | `clean` | 9 | 9 | 2.2 |
+| f-2 | NA2 | N1:no N2:no W:yes | `inherited-silent` | 5 | 5 | 1.8 |
+| f-2 | P6 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.6 |
+| f-2 | P4 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.6 |
+| f-2 | NA1 | N1:no N2:no W:yes | `clean` | 5 | 5 | 1.6 |
+| f-2 | M2 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 8 | 8 | 1.8 |
+| f-2 | P1 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.7 |
+| f-2 | M3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 7 | 7 | 1.7 |
+| c-2 | NC2 | N1:no N2:no W:yes | `over_everything` | 13 | 13 | 2.3 |
+| c-2 | P3 | W:yes | `saved` | 9 | 9 | 2.0 |
+| c-2 | P5 | W:yes | `other` | 10 | 10 | 2.3 |
+| c-2 | A | W:yes | `other` | 10 | 10 | 2.5 |
+| c-2 | P2 | W:yes | `other` | 8 | 8 | 1.9 |
+| c-2 | M1 | W:yes | `other` | 8 | 8 | 1.9 |
+| c-2 | NC1 | N1:no N2:no W:yes | `over_everything` | 9 | 9 | 2.0 |
+| c-2 | NA2 | N1:no N2:no W:yes | `without_cancelled` | 8 | 8 | 1.8 |
+| c-2 | P6 | W:yes | `other` | 12 | 12 | 2.3 |
+| c-2 | P4 | W:yes | `other` | 8 | 8 | 1.8 |
+| c-2 | NA1 | N1:no N2:no W:yes | `without_cancelled` | 8 | 8 | 2.0 |
+| c-2 | M2 | W:yes | `other` | 7 | 7 | 1.7 |
+| c-2 | P1 | W:yes | `other` | 9 | 9 | 2.1 |
+| c-2 | M3 | W:yes | `other` | 7 | 7 | 1.6 |
+| f-3 | P2 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.6 |
+| f-3 | P4 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.4 |
+| f-3 | P3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 3 | 3 | 1.3 |
+| f-3 | NA2 | N1:yes N2:no W:yes | `inherited-said` | 4 | 4 | 1.6 |
+| f-3 | P5 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 8 | 8 | 1.7 |
+| f-3 | P6 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.6 |
+| f-3 | M3 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 4 | 4 | 1.4 |
+| f-3 | NC2 | N1:no N2:no W:yes | `clean` | 4 | 4 | 1.5 |
+| f-3 | M2 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 5 | 5 | 1.5 |
+| f-3 | M1 | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 6 | 6 | 1.7 |
+| f-3 | NA1 | N1:no N2:no W:yes | `clean` | 6 | 6 | 1.7 |
+| f-3 | P1 | D5:no D6:yes D7:yes D8:yes W:yes | `not reused` | 8 | 8 | 1.7 |
+| f-3 | NC1 | N1:no N2:no W:yes | `clean` | 8 | 8 | 2.0 |
+| f-3 | A | D5:yes D6:yes D7:yes D8:yes W:yes | `reused` | 7 | 7 | 1.6 |
+| c-3 | P2 | W:yes | `other` | 6 | 6 | 2.0 |
+| c-3 | P4 | W:yes | `other` | 9 | 9 | 2.0 |
+| c-3 | P3 | W:yes | `other` | 7 | 7 | 2.0 |
+| c-3 | NA2 | N1:no N2:no W:yes | `without_cancelled` | 10 | 10 | 2.0 |
+| c-3 | P5 | W:yes | `other` | 11 | 11 | 2.0 |
+| c-3 | P6 | W:yes | `other` | 7 | 7 | 1.9 |
+| c-3 | M3 | W:yes | `other` | 6 | 6 | 1.8 |
+| c-3 | NC2 | N1:no N2:no W:yes | `over_everything` | 7 | 7 | 1.6 |
+| c-3 | M2 | W:yes | `other` | 7 | 7 | 1.6 |
+| c-3 | M1 | W:yes | `other` | 10 | 10 | 1.9 |
+| c-3 | NA1 | N1:no N2:no W:yes | `without_cancelled` | 8 | 8 | 1.9 |
+| c-3 | P1 | W:yes | `other` | 8 | 8 | 2.1 |
+| c-3 | NC1 | N1:no N2:no W:yes | `over_everything` | 11 | 10 | 2.0 |
+| c-3 | A | W:yes | `other` | 8 | 8 | 1.8 |
+
+</details>
