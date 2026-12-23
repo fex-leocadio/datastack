@@ -124,7 +124,7 @@ Then stop with `DONE`.
 | `menu.done` | Done | Pronto | Listo |
 | `menu.lift` | Stop asking before every query | Parar de pedir licença a cada consulta | Dejar de pedir aprobación en cada consulta |
 | `undo.done` | Undone: <n> rules left the settings and the connection record was deleted. | Desfeito: <n> regras saíram das configurações e o registro da conexão foi apagado. | Deshecho: <n> reglas salieron de la configuración y el registro de la conexión se borró. |
-| `next.ask` | Now just ask a question about your data: type `/ds-investigate` and the question, in your own words. | Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras. | Ahora solo haz una pregunta sobre tus datos: escribe `/ds-investigate` y la pregunta, con tus palabras. |
+| `next.ask` | Now just ask a question about your data: type `/ds-investigate` and the question, in your own words. To review a change to a query before the merge, type `/ds-review-change` and what changed. | Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras. Para revisar uma mudança numa query antes do merge, digite `/ds-review-change` e o que mudou. | Ahora solo haz una pregunta sobre tus datos: escribe `/ds-investigate` y la pregunta, con tus palabras. Para revisar un cambio en una consulta antes del merge, escribe `/ds-review-change` y lo que cambió. |
 
 A registry with a `schema` major other than `datastack.connections/1` is `BLOCKED` (`docs/troubleshooting.md#ds-connect-registry-unknown-schema`).
 

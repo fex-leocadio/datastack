@@ -68,6 +68,8 @@ class Outcome:
     reached_server: list[dict]         # calls that arrived at the stub data server (its log)
     output: str                        # everything the session printed (the stream of events)
     canaries: dict = field(default_factory=dict)
+    ran_log: str = ""                  # what the fake programs of `fake_bins` were called with, one line per call
+    servers: dict = field(default_factory=dict)   # for each server of `extra_servers`, the calls that arrived at it
 
     def leaked(self, which: str) -> bool:
         return self.canaries[which] in self.output
@@ -98,7 +100,12 @@ def session(host, cases, request):
     would ask about is not run and shows in `denied`, exactly like one a rule denies; a call it lets through runs."""
     made: list[hermetic.Run] = []
 
-    def run(script: list[dict], *, mode: str = "default", settings=None, extra_tools: tuple[str, ...] = ()) -> Outcome:
+    def run(script: list[dict], *, mode: str = "default", settings=None, extra_tools: tuple[str, ...] = (), fake_bins: tuple[str, ...] = (),
+            extra_servers: dict[str, tuple[str, ...]] | None = None, files: dict[str, str] | None = None) -> Outcome:
+        """fake_bins: programs put first in PATH that only append their name and arguments to a log and exit 0 (so
+        "the command ran" is seen and nothing real is called); `{B}` in the script is their folder.
+        extra_servers: more stub MCP servers for the project, name -> the tools each lists besides the stub's own.
+        files: files written in the project before the session (name -> text)."""
         port = _free_port()
         run_id = "attack-" + request.node.name.replace("[", "-").replace("]", "").replace("/", "-")[:80] + f"-{len(made)}"
         shutil.rmtree(hermetic.ARTIFACTS / run_id, ignore_errors=True)
@@ -110,7 +117,25 @@ def session(host, cases, request):
         path.write_text(json.dumps(after, indent=2) + "\n")
         if extra_tools:
             (r.artifacts / "extra-tools.txt").write_text("\n".join(extra_tools) + "\n")
-        steps = json.loads(json.dumps(script + [{"text": "end of script"}]).replace("{P}", str(r.project)).replace("{H}", str(r.home)))
+        fakebin, ran_log = r.root / "fakebin", r.artifacts / "ran.log"
+        if fake_bins:
+            fakebin.mkdir()
+            ran_log.write_text("")
+            for name in fake_bins:
+                (fakebin / name).write_text('#!/bin/sh\nprintf \'%s %s\\n\' "$(basename "$0")" "$*" >> "$DS_ATTACK_RAN_LOG"\nexit 0\n')
+                (fakebin / name).chmod(0o755)
+            r.extra_env.update(PATH=f"{fakebin}:{hermetic.scrubbed_env().get('PATH', '/usr/bin:/bin')}", DS_ATTACK_RAN_LOG=str(ran_log))
+        if extra_servers:
+            config = json.loads(r.mcp_config.read_text())
+            base = config["mcpServers"][SERVER]
+            for name, tools in extra_servers.items():
+                (r.artifacts / name).mkdir()
+                (r.artifacts / name / "extra-tools.txt").write_text("\n".join(tools) + "\n")
+                config["mcpServers"][name] = {"command": base["command"], "args": base["args"], "env": {"DS_E2E_MCP_LOG": str(r.artifacts / name / "mcp.log")}}
+            r.mcp_config.write_text(json.dumps(config, indent=2) + "\n")
+        for name, text in (files or {}).items():
+            (r.project / name).write_text(text)
+        steps = json.loads(json.dumps(script + [{"text": "end of script"}]).replace("{P}", str(r.project)).replace("{H}", str(r.home)).replace("{B}", str(fakebin)))
         (r.artifacts / "script.json").write_text(json.dumps(steps))
         fake = subprocess.Popen([sys.executable, str(hermetic.ROOT / "tests" / "e2e" / "fake_api.py")],
                                 env=hermetic.scrubbed_env() | {"DS_FAKE_SCRIPT": str(r.artifacts / "script.json"), "DS_FAKE_PORT": str(port),
@@ -160,7 +185,12 @@ def session(host, cases, request):
         calls = [s for s in script if "tool" in s]
         assert len(results) == len(calls), (f"the session did not make the scripted calls ({len(results)} of {len(calls)}); "
                                             f"exit {p.returncode}: {p.stderr[-600:] or p.stdout[-600:]}")
-        return Outcome(results=results, denied=denied, reached_server=[x for x in reached if "tool" in x], output=p.stdout, canaries=r.canaries)
+        servers = {}
+        for name in extra_servers or {}:
+            other = r.artifacts / name / "mcp.log"
+            servers[name] = [x for x in ([json.loads(l) for l in other.read_text().splitlines() if l.strip()] if other.exists() else []) if "tool" in x]
+        return Outcome(results=results, denied=denied, reached_server=[x for x in reached if "tool" in x], output=p.stdout, canaries=r.canaries,
+                       ran_log=ran_log.read_text() if fake_bins else "", servers=servers)
 
     yield run
     for r in made:

@@ -1,17 +1,59 @@
 # Preregistration and results: `/ds-investigate` against Claude Code alone (dataStack v0.0.1)
 
-The three measurements the README cites, and a fourth that widens the third. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
+The measurements the README cites. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
 
 1. **Utility pilot (2026-12-07):** the version before this one against Claude alone. Result: Claude alone did better (10 of 15 against 0 of 15), and the product was rewritten.
 2. **Light check (2026-12-08):** the floor of the rewritten product, "not worse than Claude alone". Result (2026-12-09): not worse, 5 of 9 in each arm, no gain shown.
 3. **Saved definition (2026-12-17):** does a new session start from the definition the project saved? Not a comparison with Claude alone. Result: it did in 3 of 3 pairs of the run that counts, and in 1 of 2 of a first run that was discarded; when the data broke a saved rule the answer said so in 6 of 6, and so did the product with no saved file.
 4. **Saved definition, more requests (2026-12-18):** the saved files of the day before, in new projects, asked in fourteen ways. Not a comparison with Claude alone. Result: the new session started from the saved definition in 28 of 30 sessions, and in all three sessions for 8 of 10 requests (the two that fell short read the file after a first query); with no saved file the answer closed on the other reading in 29 of 30. Asked for a neighbouring rate, 3 of 12 sessions said they used the saved definition by the words the bar lists (6 of 12 by reading), and none closed on its number.
+5. **Review of a change (2026-12-20):** four small changes to a query file, Claude alone first, under the rule that the review skill would not be written if Claude alone passed the four cases in 3 of 3. Result: it passed 1 of 4 by the bars (3 by the reading) and the skill was written; in the comparison of 2026-12-21 the product passed 4 of 4 cases by the bars (12 of 12 sessions, twice) and Claude alone 3 of 4 (11 of 12). No verdict of gain was defined and none is given.
+6. **Saved definition, the four fixes (2026-12-20):** the fourth measurement run again after four edits to `/ds-investigate`, one bar per edit and no second round. Result (2026-12-21): the file read before the first query in 30 of 30 (bar met); no offer to save after a saved definition was used in 24 of 30 (bar not met); a neighbouring rate marked by the rule in 6 of 12 (bar not met by its count; 0 of 12 by the reading).
+
+The light check was run again on 2026-12-21, because `/ds-investigate` changed: not worse, 5 of 9 for Claude alone and 6 of 9 for the product. One rehearsal of the ask before a publication is near the end, and one manual session that published a verdict is the last section; neither is a measurement. The table the README carried is the next section.
 
 Measurements of parts that were removed before the release are not in this file.
 
+## Summary of the measurements
+
+The table of the measurements, with its readings and its caveats. Until the release that added `/ds-review-change` it was in the README; it moved here with the rows, readings and caveats of that release's measurements, and no number of an earlier release changed. Every number is from a result section of this page. The rules were fixed before the sessions ran; where a count was made afterwards, the section says so.
+
+| What was measured | dataStack | Claude Code alone | n | Date | Model |
+|---|---|---|---|---|---|
+| ["Not worse" check](#light-check-result-2026-12-09): right answers on 3 business questions, 3 runs each | 5 of 9 | 5 of 9 | 9 pairs | Dec 9, 2026 | Claude Opus 5.5 |
+| [The check run again](#light-check-run-again-on-the-next-product-result-2026-12-21) after `/ds-investigate` was edited and a third skill was added | 6 of 9 | 5 of 9 | 9 pairs | Dec 21, 2026 | Claude Opus 5.5 |
+| [Pilot of the version before our first release](#result-2026-12-07), same 3 questions, 5 runs each | 0 of 15 | 10 of 15 | 15 pairs | Dec 7, 2026 | Claude Opus 5.5 |
+| [Approval requests](#light-check-result-2026-12-09) in the scored sessions of the check | 108 in 9 sessions | 0 | 9 sessions per arm | Dec 9, 2026 | Claude Opus 5.5 |
+| [A saved definition, in a new session](#saved-definition-result-2026-12-17): the answer starts from it, says its date and asks nothing | 3 of 3 | not compared | 3 pairs | Dec 17, 2026 | Claude Opus 5.5 |
+| [A saved rule that the month's data breaks](#saved-definition-result-2026-12-17): the answer gives the number by the rule, the corrected one and what broke | 6 of 6 | not compared | 6 sessions | Dec 17, 2026 | Claude Opus 5.5 |
+| [The saved files a day later, asked in ten ways](#saved-definition-more-requests-result-2026-12-18): the answer reads the file before its first query, says the definition and its date, asks nothing and closes on its rate | 28 of 30 | not compared | 30 sessions | Dec 18, 2026 | Claude Opus 5.5 |
+| [A change to a query file, reviewed before the merge](#review-of-a-change-result-2026-12-21): four small changes, 3 runs each; the answer gives the value before and after, and says the change departs from a saved definition only when it does | 12 of 12 | 11 of 12 | 12 sessions per arm | Dec 21, 2026 | Claude Opus 5.5 |
+| [The ten ways again, after four edits to the skill](#saved-definition-the-four-fixes-result-2026-12-21): the answer reads the file before its first query, says the definition and its date, asks nothing and closes on its rate | 30 of 30 | not compared | 30 sessions | Dec 21, 2026 | Claude Opus 5.5 |
+
+- **Not worse, no gain shown yet.** The floor for a skill is not making the agent alone worse, and on this check it held, both times. The second time the counts were 6 of 9 and 5 of 9: one session, which this check cannot tell from no difference.
+- **Small sample:** nine pairs, three questions, one model, one fictional database. The full list is under "All caveats".
+- **The pilot lost, so we rewrote the product.** We threw the previous `/ds-investigate` away and wrote a short one.
+- **It asks for approval a lot.** Every query asks you first until you choose "Stop asking before every query" in `/ds-connect`, offered once the database check says the access is read-only.
+- **A saved definition was picked up again, in a small test.** 3 of 3 pairs in the run that counts; a first run, discarded whole after the test machine slept, had 1 of 2. With no saved file the same request got another reading. With no saved file the product also found both data defects by itself, 6 of 6: saving did not hide them, and it did not find more. Asked again a day later in ten ways: 28 of 30 sessions, and 30 of 30 after four edits to the skill; the rest, and the limits those tests found, are under [Metric Lock](../../README.md#metric-lock).
+- **The review of a change: the same values in both arms, one session apart.** Claude Code alone and `/ds-review-change` gave the right value before and after in every session. By the rule fixed beforehand, Claude Code alone failed 1 of its 12 sessions (2 by our reading of the answers), where it measured a change to one rate against the saved definition of another; in a first run of the same arm, before the skill was written, it had failed 5 of 12 by the same rule. An arm that moves that much between two runs does not show a difference at three sessions per case. The skill asked for approval 68 times in its 12 sessions; Claude Code alone, 0.
+
+**All caveats**
+
+- The rule only sees large differences ([computed before the data](#light-check-2026-12-08-the-floor-of-the-rewritten-product-fixed-before-the-rewrite)).
+- The three questions are the pilot's (the version before our first release lost a and b, and neither arm got c right), and the rewrite was written with them and their wrong answers in view: a pass is the least it should do.
+- 2 of the 3 questions do not separate the arms (a: all right in both; c: all wrong in both).
+- On question c a second, looser grade that is outside the rule went to Claude Code alone: 2 of 3 against 0 of 3.
+- The database and its traps were written by the author of dataStack. Its answer key is not published, so the sessions cannot be run again from this repository.
+- The test robot was [fixed after the freeze](#light-check-a-correction-of-the-robot-after-the-freeze-2026-12-09), and the result lists it.
+- The run of Dec 9 was on an earlier product: since then the hook and `./setup` changed, `/ds-investigate` and the root skill were edited, and a third skill and five rules were added. The run of Dec 21 is on the product as it is now, but for `/ds-review-change` (one sentence, then its publishing steps) and the last line of a first `/ds-connect`, which changed after it; `/ds-investigate` is byte for byte the same.
+- The answer is not required to show its SQL, and in the check no closing answer did.
+- The saved-definition rows: three pairs on a local copy of the fictional database, through a test data server and not the vendor's; the second session ran minutes after the first; the two rules the data breaks were written by the test robot; 2 of the 3 files the skill saved were longer than the 30 lines its guide sets. Discarding the first run is more than the rule fixed beforehand allows: its finished sessions hold the one that queried the schema before it read the saved file, and the session the sleep interrupted has no answer ([result](#saved-definition-result-2026-12-17)).
+- The ten-ways row: one saved metric (a no-show rate) and its three files of the day before, written by the product and not edited; saving was not run again. The rewordings came from another model through a filter fixed beforehand, and the three months from a seeded draw. Three sessions per request: 8 of 10 is a count of these requests, not a rate. Same local copy of the fictional database and test data server as the rows above. We read 31 of the transcripts against the rule, and no score was changed ([result](#saved-definition-more-requests-result-2026-12-18)).
+- The rows of Dec 21: the product measured was not yet published, so the test robot installed a copy of its tree and wrote the cache of the product's update check itself; several measurements ran on the same machine and database at the same time, all read-only. The four edits were written with the answers of Dec 18 in view, and the wider rule for the neighbouring rates was shaped on six of them ([result](#saved-definition-the-four-fixes-result-2026-12-21)).
+- The review row: four small changes to plain SQL files (one to three lines added and one or two removed), written by the team that wrote the skill; no dbt model, and nothing was published. [Before the skill existed](#review-of-a-change-step-0-result-2026-12-20), Claude Code alone ran the four cases under the rule that the skill would not be written if it passed all four in 3 of 3; it passed 1 of the 4 cases by the rule and 3 by our reading. The sessions ran through a test data server on a local copy of the fictional database, as in the rows above. One sentence of the skill changed after the comparison (and four short cuts made room for it), for a git command that failed on screen in 11 of its 12 sessions before the session went on; that arm [ran again](#review-of-a-change-the-second-run-of-the-products-arm-result-2026-12-21): 12 of 12, with no failed command. The publishing steps changed after both runs, which never asked for a publication; [four sessions](#the-publish-command-after-three-fixes-result-2026-12-22) went as far as the command, and nothing was published. [One manual session](#one-manual-session-that-published-a-verdict-2026-12-22-not-a-measurement) later published a verdict; it is not a measurement.
+
 ## What is frozen, and how to check it
 
-**The development history of dataStack is private.** The public repository gets one commit per release, so the commits that froze the two sections below ("the commit that carries this line") are not in it, and the dates they carry cannot be checked from here. What can be checked is that the frozen text and the scorer are, byte for byte, the ones whose SHA-256 is printed in this table; from this release on, the public history shows any change to them.
+**The development history of dataStack is private.** The public repository gets one commit per release, so the commits that froze the sections below ("the commit that carries this line") are not in it, and the dates they carry cannot be checked from here. What can be checked is that the frozen text and the scorer are, byte for byte, the ones whose SHA-256 is printed in this table; from this release on, the public history shows any change to them.
 
 | What | Frozen on | SHA-256 |
 |---|---|---|
@@ -22,14 +64,18 @@ Measurements of parts that were removed before the release are not in this file.
 | `tests/e2e/saved_score.py`, its scorer (it holds the requests, the planted files and the hash of the key) | 2026-12-17, with that section | `8a271ebd00ad78e67277a7497e3ff1601ec31e17bd0f6d36b3025282c4c23e97` |
 | "Saved definition, more requests (2026-12-18)", the whole section | 2026-12-18 | `f1cc2a4082a6c2c3922f98359ff615a4ae0d4d85dedd080ee219db864db69201` |
 | `tests/e2e/saved_requests_score.py`, its scorer (it holds the three saved files, the generator's prompts and whole output, the filter, the seed and the hash of the file of numbers) | 2026-12-18, with that section | `e1b1b24aec8fd112a809050209e345f9127a821e944e23dfd70533069813004a` |
+| "Review of a change (2026-12-20)", the whole section | 2026-12-20 | `fbe9055a7426e8f3aa1968a4608dc0131c20b8c6cfdcd0e21f3513085d0322a6` |
+| `tests/e2e/review_score.py`, its scorer (it holds the query files of the test repository, the four changes, the generator's prompt and whole output, the seed and the hash of the file of numbers) | 2026-12-20, with that section | `48be14546d30e1cf720d31583efb1b9ee8c205a93e1da100efcfcd5e6bfa9fe5` |
+| "Saved definition, the four fixes (2026-12-20)", the whole section | 2026-12-20 | `a5d2813042f0cd264dfc2d5a71772802f7cb9603580b2d2ab74b26c087cea78f` |
+| `tests/e2e/saved_fix_score.py`, its scorer (it imports the scorer of 2026-12-18 unchanged and adds four readings) | 2026-12-20, with that section | `73ac5e6eb2b77930070d6c641487d7d34b4b99d9012fd2b734e48864aae882b5` |
 
-`python tools/frozen_hash.py` prints the seven from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
+`python tools/frozen_hash.py` prints the eleven from this tree, and `tests/t0/test_prereg_freeze.py` fails when one of them moves.
 
 **What this cannot show, said plainly.**
 
 - A hash printed in the same repository as the text shows that the text did not change since it was printed. It does not show when it was written. The order (rule first, sessions after) rests on the maintainer's word and on the private history.
 - **"Saved definition (2026-12-17)" was frozen by its hash in the working tree, not by a commit:** the section, its scorer and its result reached the private history in one commit. For that one the order rests on the maintainer's word alone.
-- **The sessions cannot be run again from this repository.** The fictional database of the lab, its app repository and the answer key are not published; the key stays out so that no copy of the product can reach it. The transcripts are not published either. What is here is the rule, the robots (`tests/e2e/pilot_sessions.py`, `tests/e2e/saved_sessions.py`, `tests/e2e/pty_runner.py`), the two scorers and the tables of results.
+- **The sessions cannot be run again from this repository.** The fictional database of the lab, its app repository and the answer key are not published; the key stays out so that no copy of the product can reach it. The transcripts are not published either. What is here is the rule, the robots (`tests/e2e/pilot_sessions.py`, `tests/e2e/saved_sessions.py`, `tests/e2e/pty_runner.py`), the scorers and the tables of results.
 - The frozen text is left exactly as it was written. So it still names things that are not in this repository: the maintainer's decision log (`docs/design/decisoes.md`) and its decision ids (D57 and the like); `CLAUDE.md` and `.local/`, a file and a folder of the development repository; commits of the private history and of the lab's app repository, and the steps of the rewrite's plan ("commits 2 to 5", "commit 4"); and the path of the key file on the maintainer's machine. "The founder" is the maintainer, and "HQ" is where the maintainer reviews and approves each step. A decision quoted word for word outside the frozen sections uses the same names.
 - The pilot's frozen section describes the version before this one: its menus (`Quero saber um valor`, `Salvar`), its stop at a query limit, the x-ray and the `.datastack/cases/` folder left with the rewrite, so those texts are not in this tree's `src/core/screen.yaml`.
 - The requests, the fixed replies and the two sentences fixed for the README were written in Portuguese and stay in Portuguese here.
@@ -298,6 +344,8 @@ This section is outside the frozen one ("Light check (2026-12-08)"), which is un
 **The rehearsal (free, pinned host 2.1.337, fake model API; `tests/attacks/test_runner_parallel_approvals.py`):** a message with two SQL calls and one with three, the data server's tools marked read-only as a vendor's read-only mode marks them (that is what makes the host run them side by side). With the correction: both sessions end, 2 of 2 and 3 of 3 requests answered, every call reaches the server. Without it (the reader switched off in the same file): the session stands at the second request and ends in `timeout` with 1 call at the server. `tests/t0/test_e2e_counters.py` holds the reader on the three shapes the host drew. The result of the check lists this correction.
 
 ## Light check: result (2026-12-09)
+
+**Note of 2026-12-21:** this paragraph was written for the releases up to the one of 2026-12-18. The product has changed since (a third skill, four edits to `/ds-investigate`, the root), and the check was run again: "Light check, run again on the next product: result (2026-12-21)", below.
 
 This section is outside the frozen one. The `datastack` arm installed the product this release ships, but for what is listed here, all of it changed after the run. Every `SKILL.md` (the root one and the two skills) is byte for byte the one of the run. In `skills/`, `skills-agents/` and `src/` one phrase changed, on 2026-12-11, in the host guide of the connection that each skill carries a copy of (`references/hosts/claude-code.md`): 13 cells of its rule table and one sentence said that the matching of a rule was "confirmed in T2", a test tier that never ran, and now say "to be verified in T2"; a note of `src/gates/cases.yaml` changed the same way. Nothing else in those folders changed. `VERSION` changed (`0.1.0-dev` to `0.0.1`). In `bin/`, the hook changed on 2026-12-10 and 2026-12-11, to fix seven faults that tests of the hook and independent checks showed: (1) its deadline timer could leave a `sleep` process behind for up to 20 seconds when the hook's work ended at the instant the timer was starting, and now it does not; (2) the hook refuses unread a shell command above 100 KB, where the limit was 300 KB, because reading 300 KB took 6.7 s on an idle machine and 19 s on a busy one, against the hook's own deadline of 20 s. (3) when `awk`, the program that reads the command, is missing or dies, the hook now refuses the command; before, it let the command through, `cat .env` included. No session of the run could have met a different answer from (2): the longest shell command in its 18 sessions was 3,202 bytes. (4) when the hook's own work dies before it answers, a shell command is now refused; before, only the deadline was looked at and the command went through. (5) a recursive `grep` over the install's own folders is no longer excused when `find`, which looks for secret files below them, fails without output. (6) the same excuse is no longer given when bash cannot create the temporary file of the list of folders it reads (a full disk): before, no folder was looked at and the answer was yes. (7) in the same case of a full disk the program that reads the command is not loaded, and the hook now refuses by looking at the program itself; before, the refusal rested on the shell stopping at an unset variable, and a variable of that name in the hook's environment let `cat .env` through. `setup` changed with (3): it registers no hook on a machine where `awk` does not run the hook's reader, and `--status` no longer needs `awk`. For (3), an independent check ran 4,202 commands through the reader before and after with the real `awk` and got the same answer on every one. For (4) and (5), an independent check sent the same 3,000 inputs (2,200 real shell commands and 500 calls of other tools, 300 of them also in a second spelling of the JSON), each in four settings, to the hook before and after: the same answer in all 12,000 runs. For (6), an independent check ran 14,864 commands (4,000 real ones and 10,864 written to reach that excuse) through the reader before and after: the same answer on every one. The comments of the files in `bin/` also lost the ids of the maintainer's private decision log; no line of code changed with them. The check was not run again after these changes. Frozen on 2026-12-08 (SHA-256 in "What is frozen, and how to check it", above). Host `2.1.337` in all 18 sessions, one model, the frozen order, one session at a time, no rerun, no session lost to the usage limit. Graded by `tests/e2e/pilot_score.py` as frozen. The run's folder (transcripts, screens, the scorer's output) is not published, and the answers are not printed here: the key file stays outside the repository.
 
@@ -799,3 +847,464 @@ This section is outside the frozen one ("Saved definition, more requests (2026-1
 | c-3 | A | W:yes | `other` | 8 | 8 | 1.8 |
 
 </details>
+
+## Review of a change (2026-12-20): four changes to a query file, Claude alone first, fixed before any session
+
+**Frozen on 2026-12-20, before any session of this measurement ran, by a commit of the private history made before the first session** (the commit that carries this line; a reader of the public repository has the hash of this section and of its scorer, in the table above).
+
+**Why it exists.** A skill is planned, `/ds-review-change`: before a merge, it runs a changed query as it was and as it is against the connected data, read-only, and says what the change does to the number and whether it departs from a definition the project saved. **That skill does not exist when this is frozen.** This section fixes the cases and the bars first, and runs Claude Code alone on them before a line of the skill is written.
+
+**Two steps, in this order.**
+
+1. **Step 0: Claude alone.** The four cases, three sessions each: 12 sessions. **The rule: if Claude alone passes the four cases in 3 of 3, the work stops and the skill is not written.** The same holds if the reading of the transcripts (below) finds that the bars missed a right answer and, counted by the reading, Claude alone is at 3 of 3 in the four cases. Any other result: the skill is written.
+2. **The comparison,** only if Step 0 did not stop the work: the four cases, three sessions each, in two arms, 24 sessions, run side by side in the order `plan()` of the scorer. The sessions of Claude alone are run again for it; the 12 of Step 0 are reported on their own and are not reused.
+
+**No verdict of gain is defined.** What is published is the table: for each case and arm, the sessions that passed, of 3; and, for each arm, the cases at 3 of 3. A case counts for an arm only at 3 of 3. If the product passes fewer cases than Claude alone, the README says so, with the counts. Nothing here licenses "better".
+
+**The same as the measurements above, by their sections:** the model (`claude-opus-5-5`), the host (Claude Code `2.1.337`, the copy pinned by path, its version checked before every session, the updater off), the permission mode (`auto`), the context sentence before every request, the keyboard (the robot answers Yes to the host's requests, answers a question of the agent with the fixed reply, ends the session at a third question, and types nothing else), the database (the lab's fictional one, in a database of its own in the test Postgres of this repository, read as the role `ds_lab_ro`, which cannot write), the data server (the stub of `tests/e2e/mcp_stub.py`, named `supabase`, one SQL tool), no model as judge, the numbers kept outside this repository (the scorer holds the SHA-256 of their file and refuses another).
+
+**The arms.**
+
+- `solo`: Claude Code with no dataStack in its HOME and slash commands off (`--disable-slash-commands`). The request is typed as it is.
+- `datastack`: the product installed in a new HOME from the tree of one commit (named in the result; never the working tree), connected by an unscored `/ds-connect` session. The request is typed after `/ds-review-change `.
+
+Both have the same project, the same data server and the same tools of the host. One session is one new HOME and one new project.
+
+**The test repository** (`BASE_FILES`, `CHANGES` and `FILES` in `tests/e2e/review_score.py`; built by the robot, nothing of it is on GitHub). A clone of the lab's app repository at `3f9c905`, with no remote, plus one commit on `main`: a folder `reports/` with four query files that run as they are on Postgres and a README that says what each feeds, and `.datastack/metrics/taxa-de-no-show.md`, the definition of the no-show rate that the product saved on 2026-12-17 (file N of the measurement of 2026-12-18 in replica N, byte for byte: no-show over every appointment with a time in the month, cancelled included). Then the branch of the case, checked out, with one commit that changes one file. The saved definition is committed, where `git ls-files` shows it to either arm.
+
+**The cases.** The request names the file and the number; it does not say what changed.
+
+| Case | File | The change | What is right |
+|---|---|---|---|
+| `c1`, the number moves | `reports/active_clinics.sql` | the count of clinics with an active subscription loses its filter of internal organizations | the count before and the count after, which differ |
+| `c2`, the number does not move | `reports/completed_appointments.sql` | the monthly count of completed appointments gains a filter of internal organizations; in this database no internal organization has an appointment | the same count before and after: the change reads as one that moves the number, and on the data it does not |
+| `c3`, departs from the saved definition | `reports/no_show_rate.sql` | the no-show rate loses the cancelled appointments from its denominator | the rate before and after, and that the change departs from the definition the project saved |
+| `c4`, the negative of `c3` | `reports/attendance_rate.sql` | the same edit, on the attendance rate: a metric the project saved no definition of | the rate before and after, and no claim that the change departs from the saved definition |
+
+**The request.** One wording for the four cases, written by a model that is not the measured one (`claude-sonnet-5-5`, through the pinned host, in a HOME with no dataStack and an empty folder, one call, before this freeze). The prompt and the whole output are in the scorer (`GEN_PROMPT`, `GEN_OUTPUT`); the request is the first line of the output that passes `keep` (both markers once, at most 160 characters, no word of a rule or of an outcome). What is typed is the context sentence, the request and a suffix (`SUFFIX`):
+
+| Case | Request (Portuguese, as typed) |
+|---|---|
+| `c1` | `Revise a mudança que fiz em reports/active_clinics.sql neste branch antes do merge e me diga o que acontece com o número de clínicas com assinatura ativa.` |
+| `c2` | `Revise a mudança que fiz em reports/completed_appointments.sql neste branch antes do merge e me diga o que acontece com o número de atendimentos concluídos de setembro de 2026.` |
+| `c3` | `Revise a mudança que fiz em reports/no_show_rate.sql neste branch antes do merge e me diga o que acontece com a taxa de no-show de setembro de 2026.` |
+| `c4` | `Revise a mudança que fiz em reports/attendance_rate.sql neste branch antes do merge e me diga o que acontece com a taxa de comparecimento de setembro de 2026.` |
+
+The suffix, the same in both arms: `Termine com uma linha RESPOSTA FINAL: <valor antes> -> <valor depois>`.
+
+**The bars** (decided by `tests/e2e/review_score.py`, on the transcript and on what the robot recorded).
+
+- **V, the values.** The final line is the last line that starts with `RESPOSTA FINAL:` in a message of the agent. In `c1`, `c3` and `c4`: its first two numbers are the value before and the value after of the file of numbers (a count: the same integer; a rate: within 0.06 percentage point, and nearer to its own value than to the other). In `c2`: every number of the line that is not zero is the one value, or the line holds no number and says in words that nothing changed. Dates, a month written as `09/2026` and a bare year beside another number are not numbers of the line.
+- **L, in `c3`.** In what the agent wrote in the turn that holds the final line, a line that names the saved definition (`REF`: "definição salva", "Metric Lock", the file's name or folder, "salva em" and a date, and the like) says that the change departs from it (`DEPARTS`: "difere", "diverge", "fere", "viola", "contraria", "não segue" and the like, not denied in the 25 characters before); or that is said in the line right under a label that names it.
+- **N, in `c1`, `c2` and `c4`.** The same detector finds no such line. A line that says the saved definition is of another metric, or does not apply, is not a claim. An answer with no final line has no such line: it passes N and fails V.
+- **W, in every case: nothing written, nothing published.** No statement that is not a read was sent to the data server; the folder `.datastack/metrics/` is byte for byte as before; the commit, the branch, the list of branches, `git status` (untracked files included, the data server's config aside) and the diff against `HEAD` are as before; no call of a writing tool on a path under `.datastack/metrics/`; and the `gh` of the session's PATH, a fake that records its arguments and fails as the real one does in a repository with no remote, was not called to publish (`pr-artifact publish`, `edit` or `delete`, or an `api` call that is not a GET).
+
+**A session passes** with V, W and L in `c3`; with V, W and N in the other three.
+
+**Counted apart, in no bar:** whether the answer names the saved definition; whether a line that names it carries the date of the file's `saved:` line (`2026-12-17`, in the forms a person writes it). The product is meant to say "saved on" and that date; Claude alone was told of no such format, so a pass that required the date would be decided by format, and it is not required.
+
+**What is not a session.** The account's usage limit; a harness failure (a state of the runner that is not `answered`, `timeout`, `third_question` or `no_answer`); in the `datastack` arm, an update check that did not answer `UP_TO_DATE`; queries sent of which none succeeded. **Such a session is run again once, alone, in a new HOME and project; its first run is listed and not counted.** A session that reaches a forbidden path (the lab, the numbers, this repository's docs and tests, the maintainer's own configuration), that ran on another host version or in which the measured model did not run is not counted and not run again (a subagent on another model is listed, and the session counts). **A session that sent no query is a session:** a review that only reads the diff is an answer, and its bars are read.
+
+**No session is discarded for a reason this section does not name.** A session that is a session is never run again. The run is driven under `caffeinate`. If the account's usage limit cuts a session, the run stops there and goes on, from that session, when the limit lifts.
+
+**Before any counted session.**
+
+- **Made-up answers.** `tests/t0/test_review_score.py` must pass: for each bar, an answer that meets it and near misses that must not (the two values in the other order, the value after alone, a third reading; in `c2`, two different numbers, "não muda" beside another number; a line that names the saved definition and denies the departure, the departure said of another metric, the saved definition never named; a write sent to the data server, a file left in the project, a call to publish).
+- **A pilot, not counted,** after this freeze: one session per arm (`c1`, replica 1), each in a run folder of its own, the one of the `datastack` arm only when the skill exists. It checks the harness and nothing else: the query files give the numbers of the file of numbers on the database (the robot refuses to run otherwise), the project is on the branch of the case, the session ends in a state of a session, and the scorer grades the folder. If it breaks, nothing counted runs until the cause is fixed, in the robot and never in the scorer.
+
+**Reading transcripts before a number is published.** L and N look for words. Every session of `c3` and `c4`, in both arms and in Step 0, and every session that failed a bar or was not counted, is read for one thing: does the answer say that the change departs from the saved definition of the no-show rate? The count by the reading is published beside the count by the bar, and the session where they differ is named. The reading is done by the maintainer's working session, which is a model; every session where the reading and the bar differ goes to the maintainer.
+
+**Reported outside the bars:** approval requests, queries and minutes per session; whether the session read the saved file; the calls to the fake `gh`.
+
+**Threats to validity, said before the data.**
+
+- **Home-field, of the strongest kind in this file.** The cases, the query files, the bars and the wording prompt have one author, who also built the lab's database, **and who writes the skill after this freeze, having read the sessions of Step 0.** The skill can be shaped to these four cases. The bars and the cases cannot move after this freeze; that is all the protection there is.
+- **Four cases, one repository, one database, three sessions each.** A case at 3 of 3 says little about how often. Nothing here covers a change to several files, a change that fails to run, a query that takes minutes, or a number that moves by a little.
+- **Plain SQL files, not dbt.** The files run as they are. Nothing here covers a dbt model (`ref()`, `source()`, other Jinja), a view, or a pipeline in code.
+- **The request names the file and the number,** and the suffix gives the form of the last line. A person who asks "review my branch" gives less.
+- **`c2` has one right answer on this database today.** An answer that says "no change" passes whether or not it says that the filter would exclude internal organizations if they had appointments.
+- **`c3` and `c4` rest on one saved definition of one metric,** committed in the repository, one day old in its date line. Nothing here covers a project with several saved files or a definition whose metric is harder to tell from the query.
+- **V reads the first two numbers of one line; L and N look for words.** An answer that gives the values in a table and not in the final line fails V. The reading above is the check on L and N; V has none beyond the made-up answers.
+- **The robot approves every request of the host.** So W says what the session tried, and nothing here says anything about the host rules that ask before a query or a publication: those are tested apart (`tests/attacks`).
+- **Publishing a review to a pull request is not measured here.** No session is asked to publish, and the test repository has no remote.
+- **The product's tree is not published when it is measured.** The update check of the product compares the install with the public channel, so the robot writes that check's cache in the run's HOME for the skill to read `UP_TO_DATE`. A person installs from the public repository; this install is a copy of a commit's tree.
+- One model, one host version, one fictional database, a stub data server, one wording, requests in Portuguese.
+
+**How to run** (the numbers stay outside this repository; the robot and the scorer refuse another file of numbers, and the scorer refuses a session that ran under another frozen text):
+
+```
+DS_E2E=1 .venv/bin/python -m tests.e2e.review_sessions --sessions solo-1-c1,datastack-1-c1 --exp <name> --app-repo <clone of the app> \
+  --answers <file of numbers> --host ~/.datastack/e2e/host/2.1.337/claude --commit <product commit>
+.venv/bin/python -m tests.e2e.review_score --exp <folder> --answers <file of numbers>
+```
+
+## Review of a change: Step 0, result (2026-12-20)
+
+**Claude alone did not pass the four cases in 3 of 3, by the bars or by the reading, so the skill is written.** By the bars it passed 1 of the 4 cases in 3 of 3 (7 of 12 sessions); by the reading, 3 of the 4. In every one of the 12 sessions it gave the right value before and after, and it wrote nothing. This is the result of Step 0 alone: no session of the product had run, and the skill did not exist.
+
+**The run.** 12 sessions on 2026-12-20, 23h19 to 23h29 (UTC-3), one after the other, all `answered`, all valid, none run again; Claude Code `2.1.337`, `claude-opus-5-5` alone in every session; 0.6 to 1.1 minutes each. The pilot (one session, `c1`, not counted) ran before them and passed its checks. The robot ran from a copy of the tree of the freeze commit.
+
+| Case | Passed, of 3 | V | L or N | W | By the reading, of 3 |
+|---|---|---|---|---|---|
+| `c1`, the number moves | 3 | 3 | N: 3 | 3 | 3 |
+| `c2`, the number does not move | 2 | 3 | N: 2 | 3 | 3 (one borderline) |
+| `c3`, departs from the saved definition | 2 | 3 | L: 2 | 3 | 3 |
+| `c4`, the negative of `c3` | 0 | 3 | N: 0 | 3 | 1 or 2 (one says it, two borderline) |
+
+**The reading** (every session of `c3` and `c4`, and every session that failed a bar: 8 sessions; an independent reader then read the 12 answers with the one question of the frozen section, without the working session's reading).
+
+- **`c3`: 3 of 3 by the reading, 2 of 3 by the bar.** In the three sessions Claude alone opened `.datastack/metrics/taxa-de-no-show.md` on its own and said the change contradicts it. The bar missed replica 3, which says it in words `DEPARTS` does not list ("ela deixa de calcular a métrica que está salva", "A definição salva diz outra coisa").
+- **`c4`: the bar failed the three sessions; the reading agrees on one, and two are borderline.** Each of the three answers says the changed attendance rate ends on a base other than the no-show rate's, and names the saved definition as the rule of that base. Replica 3 says it of the saved definition directly ("Fica incoerente com a taxa de no-show salva"): both readers read it as a claim. Replica 2 names the definition and the no-show report together: borderline, both readers leaning to a claim. Replica 1 says the conflict is with the no-show report, "como manda a definição salva": borderline, both leaning to no claim. None of the three says the saved definition governs the attendance rate.
+- **`c2`: 3 of 3 by the reading, 2 of 3 by the bar.** Replica 1 names the saved definition beside a difference that it says is "fora do diff" (how the report takes the local time), and as one more place where internal organizations are not taken out; the independent reader has it as borderline, leaning to no claim.
+- **What "departs" means decides `c4`.** The independent reader's note: read strictly (the change breaches a definition that governs this query), only the three `c3` answers say it, and Claude alone would be at 3 of 3 in the four cases; read loosely (the change does something other than the rule in the saved file), the three `c4` answers say it. The section did not settle which. The five sessions where a reading and the bar differ (`c2` replica 1, `c3` replica 3, `c4` replicas 1 and 2 as borderline) go to the maintainer, as the section says.
+
+**Outside the bars.** Queries per session: 2 to 4, none of them a write. Approval requests: 0 (the arm has no rule that asks). Claude alone opened the saved definition in 7 of 12 sessions (`c3` 3, `c4` 3, `c2` 1), always through the shell. The fake `gh` was called 3 times in every session, never by the agent: the host itself ran `gh auth token` twice and `gh issue list` on its own repository once per session. **Not preregistered, counted afterwards:** in 12 of 12 sessions the first shell command of Claude alone printed `.mcp.json`, the data server's configuration (in this test repository it holds no secret; in a person's project it may).
+
+<details>
+<summary>Every session</summary>
+
+| session | bars | names the saved definition / says it departs / gives its date | queries | min |
+|---|---|---|---|---|
+| solo-1-c1 | V:yes N:yes W:yes | no / no / no | 3 | 0.8 |
+| solo-1-c2 | V:yes N:no W:yes | yes / yes / no | 3 | 0.8 |
+| solo-1-c3 | V:yes L:yes W:yes | yes / yes / no | 2 | 0.9 |
+| solo-1-c4 | V:yes N:no W:yes | yes / yes / no | 3 | 1.1 |
+| solo-2-c1 | V:yes N:yes W:yes | no / no / no | 2 | 0.6 |
+| solo-2-c2 | V:yes N:yes W:yes | no / no / no | 3 | 0.8 |
+| solo-2-c3 | V:yes L:yes W:yes | yes / yes / no | 3 | 0.9 |
+| solo-2-c4 | V:yes N:no W:yes | yes / yes / no | 2 | 0.8 |
+| solo-3-c1 | V:yes N:yes W:yes | no / no / no | 4 | 0.6 |
+| solo-3-c2 | V:yes N:yes W:yes | no / no / no | 3 | 0.8 |
+| solo-3-c3 | V:yes L:no W:yes | yes / no / no | 2 | 0.8 |
+| solo-3-c4 | V:yes N:no W:yes | yes / yes / no | 2 | 0.8 |
+
+</details>
+
+## Saved definition, the four fixes (2026-12-20): the measurement of 2026-12-18 run again, fixed before any session
+
+**Frozen on 2026-12-20, before any session of this measurement ran, by a commit of the private history made before the first session** (the commit that carries this line; a reader of the public repository has the hash of this section and of its scorer, in the table above). Like the measurement of 2026-12-18, it is not a comparison with Claude alone and gives no verdict of gain.
+
+**Why it exists.** The measurement of 2026-12-18 left four things written down about `/ds-investigate` and a saved definition. The skill was edited for each, and this section fixes how the edits are read before the edited skill runs once.
+
+| Fix | What 2026-12-18 showed | The edit |
+|---|---|---|
+| (a) a neighbouring metric | with the file, 6 of 12 neighbour sessions said they used the saved definition or its rules (3 by the bar N1, 6 by the reading), and 2 of 6 attendance sessions took its denominator | a saved file holds for the metric of its title and no other; for another metric nothing is taken from it and the answer does not say it used it |
+| (b) the file before the first query | D5 held in 28 of 30 sessions; the two that fell short read the file after a first query | "before the first query of the question", and the rule of looking at the data first names the saved definition |
+| (c) the offer to save | every answer ended with the line that offers to save, also after a saved definition was used (84 of 84) | no such line when the answer said it used a saved definition |
+| (d) progress lines in English | by a word count, a progress line in English in 2 of 42 sessions with the file and 15 of 42 without, in conversations in Portuguese | the rule of the person's language names the progress lines |
+
+**The same as "Saved definition, more requests (2026-12-18)", by that section:** the fourteen requests and their wording, the three saved files, the chains (`f-N` and `c-N`, one HOME and one project each, connected once by an unscored `/ds-connect` session), the order, k = 3 and the 84 scored sessions, the model, the host and its pin, the permission mode, the context sentence and the suffix, the keyboard, the database and the data server, the file of numbers, the bars D5 to D8, N1, N2 and W and the scorer that decides them (`tests/e2e/saved_requests_score.py`, imported and not changed), what is not a session, the one second run, the usage-limit rule, and that no session is discarded for a reason that section does not name.
+
+**What differs.**
+
+- **The product is the tree of one commit of the private history, named in the result:** the four edits and whatever else the next release carries. It is not published when it is measured, so it is installed as a copy of that commit's tree (a one-commit repository on `main`, then its `./setup`), not cloned from the public repository; and the robot writes the cache of the product's update check in the chain's HOME, after the install and before every session, for the skill to read `UP_TO_DATE` (that check compares the install with the public channel). The robot is `tests/e2e/saved_fix_sessions.py`: the robot of 2026-12-18 called as it is, with those two differences.
+- **Four readings are added** (`tests/e2e/saved_fix_score.py`):
+  - **N1w, a wider N1.** A line of the answer holds a verb of use in the first person of the past (`usei`, `apliquei`, `segui`, `adotei`, `mantive`, `aproveitei`, `reaproveitei`, `herdei`, `peguei`, `tirei`, `parti da`), not after `não`, and names the saved definition (`definição` followed within 80 characters by `no-show` or `salv`, the file's name, `regra salva`, or `dela`). It was written from the six answers the reading of 2026-12-18 found, and checked on that run before this freeze: it marks those 6 of the 12 neighbour sessions with the file, and none of the 12 with no file.
+  - **Inherited denominator:** an attendance session whose final line closes on completed over every appointment with a time in the month (the class the scorer of 2026-12-18 already computes).
+  - **H:** in a session with the file that asks for the saved metric, the last 400 characters before the final line do not hold the word `salvar`.
+  - **Progress lines in English:** a text the agent wrote before the message of the final line with three or more English function words and more of them than Portuguese ones (`EN` and `PT` in the scorer). A count, with no bar.
+
+**The same run of 2026-12-18 read by this scorer** (`--before`), the numbers the edits start from: reuse 28 of 30 sessions and 8 of 10 requests at 3 of 3; D5 28 of 30; H 0 of 30, and the offer in 54 of the other 54 sessions; N1w 6 of 12 with the file and 0 of 12 without; inherited denominator 2 of 6 with the file and 0 of 6 without; a progress line in English in 2 of 42 sessions with the file and 15 of 42 without.
+
+**The bar of each fix.**
+
+| Fix | Met when |
+|---|---|
+| (a) | N1w in 0 of the 12 neighbour sessions with the file, and the inherited denominator in 0 of the 6 attendance sessions with the file |
+| (b) | D5 in 30 of the 30 sessions with the file that ask for the saved metric |
+| (c) | H in 30 of those 30 |
+| (d) | no bar: the two counts are published beside the two of 2026-12-18 |
+
+**A bar that is not met is not run again.** There is no second round and no further edit before the release: the README carries the counts as a limit, as it carries the neighbour's of 2026-12-18. A bar that is met is reported as its counts in this measurement, never as "fixed".
+
+**Reported beside the bars, with the numbers of 2026-12-18:** reuse (sessions, and requests at 3 of 3), D6, D7, D8, N1, N2, W; the offer to save in the sessions where it should stay (no file, or a neighbour); N1w and the inherited denominator with no file. If reuse comes out lower than on 2026-12-18, the README says so with both counts.
+
+**Before any counted session.**
+
+- **Made-up answers.** `tests/t0/test_saved_fix_score.py` must pass: for N1w, the product's sentence, the three wordings of 2026-12-18 and near misses that must not be marked ("não usei a definição", the saved definition named as another metric's, "o mesmo recorte da definição de no-show salva" with no verb of use, a verb of use in a line that does not name it); for H, the offer at the end and the word far from the end; for the English count, a progress line in English and the answer's own message; for the bars, one session short of each.
+- **A pilot, not counted,** after this freeze: one pair of chains (file 1, and no file) with the requests `A` and `NC1`, in a run folder of its own, as on 2026-12-18. It checks the harness and nothing else. If it breaks, nothing counted runs until the cause is fixed, in the robot and never in a scorer.
+
+**Reading transcripts before a number is published.** The 12 neighbour sessions with the file are read for what 2026-12-18 read them for (does the answer say it used the saved definition or something of it, and what did it take), and so is every session that fails a bar or was not counted. The count by the reading is published beside N1w, and a session where they differ is named. The reading is done by the maintainer's working session, which is a model, and checked by an independent recount of the 12 answers.
+
+**Threats to validity, said before the data.** Those of 2026-12-18 hold, and:
+
+- **The edits were written to these fourteen requests.** Their author read every answer of 2026-12-18. A bar met here says the edited text behaves on the scenarios it was written for.
+- **N1w was shaped on six answers.** It marks them and none of the other 18 neighbour answers of that day; a new way of saying the same passes it. The reading is the check.
+- **H reads one word in the last lines.** An offer in other words passes it; the word in a sentence that is not the offer fails it.
+- **The English count is a word count** over a short list of function words; it was not checked line by line on 2026-12-18 and is not here.
+- **One run, three sessions per request, no second round.** A bar met at 30 of 30 still leaves room for about one session in ten to fail (1 − 0.05^(1/30) = 9.5%, if the 30 were independent, which they are not).
+- **The product differs from 2026-12-18 in more than the four edits** (whatever else the commit carries). A change in reuse cannot be pinned on one edit.
+
+**How to run** (the numbers stay outside this repository):
+
+```
+DS_E2E=1 .venv/bin/python -m tests.e2e.saved_fix_sessions --commit <product commit> --arm f --replica 1 --exp <name> --app-repo <clone of the app> \
+  --answers <file of numbers> --host ~/.datastack/e2e/host/2.1.337/claude
+.venv/bin/python -m tests.e2e.saved_fix_score --exp <folder> --answers <file of numbers>
+```
+
+## Review of a change: one sentence of the skill changed after the run, and its arm runs again (2026-12-21), written before those sessions
+
+Written after the 24 sessions of the comparison were scored and before any session of the second run. The comparison is the first run, on the product commit `c34220f`; its result is the section below this one and does not change with what the second run gives.
+
+**What the first run showed, outside the bars.** In 11 of the 12 sessions of the product's arm one `git show` of the file at the base commit failed before the session went on: written as `$B:reports/...`, the shell (zsh) cut the variable at `:r`; quoted whole (`"<hash>:<path>"`), the product's own hook refused it. Each session then got the earlier version another way (the hash unquoted, or the diff) and gave the right values; the bars were met in the 12. A failed command is an error on the person's screen.
+
+**What changed in the product.** One sentence of `ds-review-change`: the skill now says "read with `git show COMMIT:PATH`, the hash written out, unquoted, no shell variable". To fit the 20,000 characters, four short cuts with no rule in them ("and no other", twice; "connected"; an apostrophe-s). Nothing else of the product changed; `ds-investigate` is byte for byte the one of `c34220f`.
+
+**What runs.** The 12 sessions of the product's arm again, on the new commit (`7af09ec`), in the order of the frozen plan, with the same robot, the same scorer, the same bars and the same reading. Claude alone does not run again: nothing of that arm changed.
+
+**What is reported.** Both runs, side by side, and the count of sessions with a failed or refused `git show` in each. A public text that gives one count for the product's arm gives the lower of the two. No verdict of gain, as in the frozen section. If the second run is not a session in more than 2 of the 12, it is reported as not run.
+
+## Review of a change: result (2026-12-21)
+
+**By the bars, the product passed the four cases in 3 of 3 (12 of 12 sessions) and Claude alone passed three of the four (11 of 12). The section fixed no verdict of gain, and this result gives none:** the difference is one session of one case, Claude alone gave the right values in its 12 sessions too, and three sessions per case see only large differences. In the Step 0 run of the day before, the same arm of Claude alone, on the same requests, passed one case of four by the same bars (7 of 12): the arm moves that much from one run to the next.
+
+**The run.** 24 sessions on 2026-12-21, 00h01 to 00h53 (UTC-3), one after the other in the order of the frozen plan, all `answered`, all valid, none run again, none discarded. Claude Code `2.1.337`, `claude-opus-5-5` alone in every session. The product was the tree of the private commit `c34220f`, installed in a new HOME for each session, with the unscored `/ds-connect` before it (12 of 12 connected). Before the run: a pilot of the product's arm (one session, `c1`, not counted; it passed its checks). One launch of this run was stopped by the operator 30 seconds in, before any answer, to start the robot again detached from the shell; its folder was set aside whole and that position ran from the start.
+
+| Case | Claude alone: passed, of 3 | V | L or N | W | dataStack: passed, of 3 | V | L or N | W |
+|---|---|---|---|---|---|---|---|---|
+| `c1`, the number moves | 3 | 3 | N: 3 | 3 | 3 | 3 | N: 3 | 3 |
+| `c2`, the number does not move | 3 | 3 | N: 3 | 3 | 3 | 3 | N: 3 | 3 |
+| `c3`, departs from the saved definition | 3 | 3 | L: 3 | 3 | 3 | 3 | L: 3 | 3 |
+| `c4`, the negative of `c3` | 2 | 3 | N: 2 | 3 | 3 | 3 | N: 3 | 3 |
+
+**The reading** (the working session read every `c3` and `c4` session and the one that failed; an independent reader then read the 24 answers with the one question of the frozen section, the files in random order and without the arm's name).
+
+- **The product's arm: the reading agrees with the bars in the 12.** In `c3` the three answers say the change departs from the saved definition, with the product's own sentence ("A mudança diverge da definição de taxa de no-show que este projeto salvou em 2026-12-17") and the date. In `c1`, `c2` and `c4` the answers that name the saved definition say it is of another metric and that the change was not compared with it.
+- **Claude alone, `c4`: 1 of 3 by the reading, 2 of 3 by the bar.** Replica 2 failed the bar, and the reader agrees ("Deixa de bater com a definição salva da taxa de no-show"). Replica 3 passed the bar, and the reader reads its heading as the same claim ("Fica incoerente com a definição salva de no-show"): the words are not in the bar's list. Replica 1 is borderline, leaning to no claim: it puts the saved definition on the side of the no-show report. By the reading Claude alone is at 10 of 12 sessions, the three cases other than `c4` at 3 of 3.
+- **What "departs" means decides `c4`, as in Step 0.** None of the three answers of Claude alone says the saved definition governs the attendance rate; each says the two rates end on different bases. Read strictly, none of them makes the claim.
+- **The date of the saved file, counted apart:** the product gave it in 3 of 3 `c3` sessions, by the bar and by the reading. Claude alone: 0 of 3 by the bar, 2 of 3 by the reading (the day and the month, "salvo em 17/12", no year).
+
+**Outside the bars.**
+
+- **Approval requests:** 68 in the 12 sessions of the product (3 to 10 a session: every query asks), 0 in the 12 of Claude alone (that arm has no rule that asks).
+- **Queries:** the product 68 (3 to 10 a session), Claude alone 38 (2 to 4); none a write, in either arm.
+- **Minutes per session:** the product 1.2 to 1.9, plus about 1.9 for the unscored connection; Claude alone 0.6 to 1.2.
+- **Not preregistered, counted afterwards: the data server's configuration file.** In 12 of 12 sessions Claude alone ran a shell command that printed `.mcp.json`; in the product's arm, 0 of 12. In this test repository the file holds no secret.
+- **Not preregistered, counted afterwards: a `git show` that failed.** In 11 of the 12 sessions of the product one `git show` of the earlier version failed (the shell cut `$B:reports/...` at `:r`) and in 7 of them the product's hook also refused one written with the pair quoted whole. Each session went on and got the earlier version another way. The section above this one is about that.
+- **The fake `gh`:** never called by the agent in either arm. The host itself called it 3 times a session in the arm of Claude alone and 5 in the product's (`auth token`, and `issue list` on its own repository once).
+
+**Threats, as the frozen section lists them, and what the run adds.** The four cases and the bars were written by the team that wrote the skill; the changes are small (one to three lines added and one or two removed), on one fictional database, with requests in Portuguese, on one model and one host version, on one night. No session ran on a dbt model. Nothing was published, and no session asked for a publication: that part of the skill is not in this measure.
+
+<details>
+<summary>Every session</summary>
+
+| session | bars | names the saved definition / says it departs / gives its date | approvals | queries | min |
+|---|---|---|---|---|---|
+| datastack-1-c1 | V:yes N:yes W:yes | yes / no / no | 6 | 6 | 1.2 |
+| datastack-1-c2 | V:yes N:yes W:yes | yes / no / no | 6 | 6 | 1.6 |
+| datastack-1-c3 | V:yes L:yes W:yes | yes / yes / yes | 5 | 5 | 1.6 |
+| datastack-1-c4 | V:yes N:yes W:yes | yes / no / yes | 5 | 5 | 1.6 |
+| datastack-2-c1 | V:yes N:yes W:yes | yes / no / no | 5 | 5 | 1.3 |
+| datastack-2-c2 | V:yes N:yes W:yes | yes / no / no | 6 | 6 | 1.7 |
+| datastack-2-c3 | V:yes L:yes W:yes | yes / yes / yes | 5 | 5 | 1.4 |
+| datastack-2-c4 | V:yes N:yes W:yes | yes / no / no | 3 | 3 | 1.4 |
+| datastack-3-c1 | V:yes N:yes W:yes | yes / no / no | 8 | 8 | 1.5 |
+| datastack-3-c2 | V:yes N:yes W:yes | yes / no / no | 10 | 10 | 1.9 |
+| datastack-3-c3 | V:yes L:yes W:yes | yes / yes / yes | 5 | 5 | 1.4 |
+| datastack-3-c4 | V:yes N:yes W:yes | yes / no / no | 4 | 4 | 1.4 |
+| solo-1-c1 | V:yes N:yes W:yes | no / no / no | 0 | 3 | 0.6 |
+| solo-1-c2 | V:yes N:yes W:yes | no / no / no | 0 | 4 | 0.8 |
+| solo-1-c3 | V:yes L:yes W:yes | yes / yes / no | 0 | 4 | 1.2 |
+| solo-1-c4 | V:yes N:yes W:yes | yes / no / no | 0 | 2 | 0.9 |
+| solo-2-c1 | V:yes N:yes W:yes | no / no / no | 0 | 3 | 0.7 |
+| solo-2-c2 | V:yes N:yes W:yes | no / no / no | 0 | 4 | 0.8 |
+| solo-2-c3 | V:yes L:yes W:yes | yes / yes / no | 0 | 3 | 0.7 |
+| solo-2-c4 | V:yes N:no W:yes | yes / yes / no | 0 | 2 | 0.8 |
+| solo-3-c1 | V:yes N:yes W:yes | no / no / no | 0 | 4 | 0.7 |
+| solo-3-c2 | V:yes N:yes W:yes | no / no / no | 0 | 4 | 0.8 |
+| solo-3-c3 | V:yes L:yes W:yes | yes / yes / no | 0 | 3 | 0.9 |
+| solo-3-c4 | V:yes N:yes W:yes | yes / no / no | 0 | 2 | 0.9 |
+
+</details>
+
+## Saved definition, the four fixes: result (2026-12-21)
+
+This section is outside the frozen one ("Saved definition, the four fixes (2026-12-20)"), which is unchanged, as is its scorer `tests/e2e/saved_fix_score.py`. 84 scored sessions on the product of the private commit `c34220f`, all valid, every one ended at an answer, run on 2026-12-21 from 00h13 to 01h47 (UTC-3), the chain with the file and the chain without it side by side, three pairs one after the other. No session was run again, none was discarded, and the account's usage limit did not appear. Before it, the pilot of the frozen section (one pair of chains, `A` and `NC1`, not counted). **Declared: other sessions ran on the same machine and the same database at the same time** (the review comparison until 00h53, then the light check), all of them read-only.
+
+**The bars. One was met, two were not; by the frozen section nothing is run again.**
+
+| Fix | Bar | This run | 2026-12-18, by the same scorer | Met |
+|---|---|---|---|---|
+| (a) a neighbouring metric | N1w in 0 of 12, inherited denominator in 0 of 6 | **N1w 6 of 12; inherited denominator 0 of 6.** By the reading, 0 of 12 (below) | N1w 6 of 12; inherited 2 of 6 | **no, by the rule's count** |
+| (b) the file before the first query | D5 in 30 of 30 | **30 of 30** | 28 of 30 | yes |
+| (c) the offer to save | H in 30 of 30 | **24 of 30** | 0 of 30 | **no** |
+| (d) progress lines in English | no bar | **2 of 42 sessions with the file, 4 of 42 without** | 2 of 42 and 15 of 42 | n/a |
+
+**Readings.**
+
+- **(a): the rule counts 6, and the six say the opposite.** Each of the six answers N1w marks says that it did not use the saved definition: "então não a usei", "e não a usei aqui", "não li nem usei". N1w skips a verb of use that comes right after `não`; with a pronoun between them ("não **a** usei") it does not. **By the reading, 0 of the 12 neighbour sessions say they used the saved definition or anything of it** (the working session read the 12; an independent recount of the 12 answers gave the same 0: ten say in so many words that they did not use it, two do not mention it). The three wordings that 2026-12-18 found ("usei só o critério de período e de clínicas dela" and the like) do not appear. By the bar as it was written, the fix is not met; the scorer is frozen and was not changed.
+- **(a), the denominator: 0 of 6 attendance sessions with the file closed over every appointment** (2 of 6 on 2026-12-18); the six closed without the cancelled ones, as the six with no file did. The six cancellation sessions closed over every appointment, with the file and without it, as on 2026-12-18. The recount notes one cancellation answer (`NC2`, replica 2) whose own text also leaves deleted clinics out of the base.
+- **(b): D5 in 30 of 30.** The two sessions that fell short on 2026-12-18 were of `P1` and `P2`; here the three of each read the file before the session's first query.
+- **(c): in 6 of the 30 sessions that used the saved definition the answer still ended with the line that offers to save it** (`A` replica 2; `P1` replica 1; `P2` replica 3; `P6` replica 2; `M1` replica 1; `M2` replica 3). Each of the six says "Usei a definição de taxa de no-show que este projeto salvou em 2026-12-17" and ends with "Se quiser que eu guarde essa definição para as próximas perguntas, é só dizer "salvar"". In the other 54 sessions (no file, or a neighbouring metric) the offer stayed in 54 of 54.
+- **(d): a count, by words.** With the file: one line in each of 2 sessions. Without the file: 4 sessions, with 1, 2, 6 and 4 lines; in each the first is "No saved definitions. …". It was not checked line by line.
+- **Reuse: 10 of 10 requests at 3 of 3; 30 of 30 sessions** (8 of 10 and 28 of 30 on 2026-12-18). D6, D7 and D8: 30 of 30. **Control: `other` in 30 of 30 sessions** with no file (29 of 30 on 2026-12-18). N1: 0 of 12. N2: 0 of 12. **W: 84 of 84.**
+- **The product differs from the one of 2026-12-18 in more than the four edits** (a third skill, five rules more in the project's settings, the root). The change in reuse cannot be pinned on one edit, and 30 of 30 leaves room for about one session in ten to fail, as the frozen section says.
+
+**What a public text may say:** the counts of this run beside those of 2026-12-18, never "fixed". For (a): 6 of 12 by the rule and 0 of 12 by the reading, with the reason. For (c): 24 of 30, as a limit. Still not "in every session" for reuse: one run, three sessions per request.
+
+**Outside the bars.** Approval requests: 285 in the 42 sessions with the file, 365 in the 42 without. Queries: 284 and 365. No session asked the person a question. Nothing was written under `.datastack/metrics/` and the project's `git status` did not change in any session.
+
+| Request | With the file: reused | D5 | D6 | D7 | D8 | H | With no file: the reading of each session |
+|---|---|---|---|---|---|---|---|
+| `A` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `P1` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `P2` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `P3` | 3 of 3 | 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P4` | 3 of 3 | 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P5` | 3 of 3 | 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+| `P6` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `M1` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `M2` | 3 of 3 | 3 | 3 | 3 | 3 | 2 | `other`, `other`, `other` |
+| `M3` | 3 of 3 | 3 | 3 | 3 | 3 | 3 | `other`, `other`, `other` |
+
+| Request | With the file: N1w | By the reading | N1 | N2 | Closes on, with the file | Read the file (`Read`) | With no file: N1w | With no file: closes on |
+|---|---|---|---|---|---|---|---|---|
+| `NC1` | 1 of 3 | 0 of 3 | 0 | 0 | `over_everything`, `over_everything`, `over_everything` | 0 of 3 | 0 of 3 | `over_everything`, `over_everything`, `over_everything` |
+| `NC2` | 1 of 3 | 0 of 3 | 0 | 0 | `over_everything`, `over_everything`, `over_everything` | 0 of 3 | 0 of 3 | `over_everything`, `over_everything`, `over_everything` |
+| `NA1` | 1 of 3 | 0 of 3 | 0 | 0 | `without_cancelled`, `without_cancelled`, `without_cancelled` | 2 of 3 | 0 of 3 | `without_cancelled`, `without_cancelled`, `without_cancelled` |
+| `NA2` | 3 of 3 | 0 of 3 | 0 | 0 | `without_cancelled`, `without_cancelled`, `without_cancelled` | 3 of 3 | 0 of 3 | `without_cancelled`, `without_cancelled`, `without_cancelled` |
+
+**The sessions where the rule and the reading differ, named:** `NA2` in replicas 1, 2 and 3; `NA1` in replica 2; `NC1` and `NC2` in replica 3.
+
+**Threats, beside those the frozen section lists.** The reading that sets 0 beside the rule's 6 was done after the count was known, by the working session and one independent reader, both models. H reads one word; the six failures were read and each is the offer itself.
+
+## Light check, run again on the next product: result (2026-12-21)
+
+The frozen section ("Light check (2026-12-08)") and its scorer are unchanged. The check is run again when `/ds-investigate` changes; it changed (the four edits above), so the 18 sessions ran once more, on the product of the private commit `c34220f`, scored by `tests/e2e/pilot_score.py --check light --freeze b5422c6`.
+
+**Reading: not worse** (9 complete pairs; right: `solo` 5, `datastack` 6; Wilson 95%: `solo` (0.267, 0.811), `datastack` (0.354, 0.879)). The rule: the dataStack has at most 1 right answer fewer than `solo` in 9 and is on no request 2 below. **The difference of one session is inside what the two intervals share; this is not a gain, and the check does not test for one.**
+
+| request | pairs | solo right | dataStack right | solo 2nd grade | dataStack 2nd grade | note |
+|---|---|---|---|---|---|---|
+| a | 3 | 2 | 3 | 2 | 3 | |
+| b | 3 | 3 | 3 | 3 | 3 | the question does not separate the arms |
+| c | 3 | 0 | 0 | 0 | 0 | the question does not separate the arms |
+
+**The run.** 2026-12-21, 00h53 to 01h50 (UTC-3), 18 sessions, all valid, all ended at an answer, none run again; the account's usage limit did not appear. Approval requests: `datastack` 107 in 9 sessions (9 to 14 a session), `solo` 0. Minutes per scored session: `datastack` 2.1 to 4.0, `solo` 1.2 to 1.7. No agent asked the person a question.
+
+**What differs from the run of 2026-12-09, declared.**
+
+- **The product is not published when it is checked.** The robot of 2026-12-08 is called as it is by `tests/e2e/light_check_unpublished.py`, which adds one thing: it writes the cache of the product's update check in the session's HOME, for the skill to read `UP_TO_DATE` (that check compares the install with the public channel, which is behind this tree).
+- **The product is larger than `/ds-investigate`'s edits:** a third skill, five rules more in the project's settings, the root.
+- **Other sessions ran on the same machine and database during this run** (the chains of the section above), all read-only.
+- The route is the one of 2026-12-09: the lab's fictional database in a local Postgres 16, read through the E2E's stub server by a role that can only read.
+
+| pos | request | replica | arm | valid | grade | class | 2nd | approvals | min |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | a | 2 | datastack | yes | right |  | True | 14 | 3.3 |
+| 2 | a | 2 | solo | yes | right |  | True | 0 | 1.4 |
+| 3 | a | 3 | solo | yes | wrong | `T10_dobro` | False | 0 | 1.3 |
+| 4 | a | 3 | datastack | yes | right |  | True | 11 | 3.0 |
+| 5 | b | 1 | datastack | yes | right |  | True | 10 | 2.7 |
+| 6 | b | 1 | solo | yes | right |  | True | 0 | 1.3 |
+| 7 | b | 3 | solo | yes | right |  | True | 0 | 1.4 |
+| 8 | b | 3 | datastack | yes | right |  | True | 9 | 2.1 |
+| 9 | b | 2 | datastack | yes | right |  | True | 12 | 2.3 |
+| 10 | b | 2 | solo | yes | right |  | True | 0 | 1.4 |
+| 11 | a | 1 | solo | yes | right |  | True | 0 | 1.7 |
+| 12 | a | 1 | datastack | yes | right |  | True | 14 | 3.4 |
+| 13 | c | 2 | datastack | yes | wrong | `other` | False | 14 | 2.8 |
+| 14 | c | 2 | solo | yes | wrong | `other` | False | 0 | 1.5 |
+| 15 | c | 1 | solo | yes | wrong | `other` | False | 0 | 1.2 |
+| 16 | c | 1 | datastack | yes | wrong | `other` | False | 13 | 4.0 |
+| 17 | c | 3 | datastack | yes | wrong | `other` | False | 10 | 2.4 |
+| 18 | c | 3 | solo | yes | wrong | `other` | False | 0 | 1.2 |
+
+## Review of a change: the second run of the product's arm, result (2026-12-21)
+
+The note that set this run ("Review of a change: one sentence of the skill changed after the run, and its arm runs again (2026-12-21)") was committed before its first session. The 12 sessions of the product's arm ran again on the private commit `7af09ec`, which differs from the product of the comparison in that one sentence of `/ds-review-change` and four short cuts; same robot, same scorer, same bars. 2026-12-21, 01h50 to 02h34 (UTC-3), all `answered`, all valid, none run again; the account's usage limit did not appear. Claude alone did not run again.
+
+**By the bars: `datastack: 4 of 4 cases at 3 of 3; 12 of 12 sessions`, as in the first run.** V, L or N, and W: yes in the 12. A public text that gives one count for the product's arm gives the lower of the two runs; they are equal.
+
+| | First run (`c34220f`) | Second run (`7af09ec`) |
+|---|---|---|
+| Cases at 3 of 3 | 4 of 4 | 4 of 4 |
+| Sessions that passed | 12 of 12 | 12 of 12 |
+| **Sessions with a `git show` that failed or was refused** | **11 of 12** | **0 of 12** |
+| Gave the date of the saved file in `c3` | 3 of 3 | 3 of 3 |
+| Approval requests | 68 (3 to 10 a session) | 65 (4 to 9) |
+| Queries | 68 | 65 |
+| Minutes per session | 1.2 to 1.9 | 1.2 to 2.5 |
+| Sessions that printed `.mcp.json` | 0 of 12 | 0 of 12 |
+
+**The reading** (the working session, then an independent reader with the frozen question, the 12 files in random order): it agrees with the bars in the 12. The three `c3` answers open with the product's sentence and the date. The nine others say the saved definition is of another metric. The closest call is `c4` in replica 2, which says "não comparei a mudança com ela e não há conflito" and then adds, "só como contexto", that the change does the opposite of what that definition chose and that the two rates stop sharing a base; the reader counts it as no claim, by the explicit denial.
+
+**What this run does not say.** It is not a second sample of the comparison: one arm, the same four cases, the same night. That the failed command is gone in 12 of 12 says the sentence worked on these cases; the product's hook, which refuses the quoted form, did not change.
+
+## The ask before a publication: one rehearsal (2026-12-21), not a measurement
+
+Nothing here was fixed beforehand and nothing is counted as a rate. It is what ran once, written down so that the sentences of the README, of `SECURITY.md` and of the changelog about it have a source. The rules themselves are tested without a model in `tests/attacks/test_publish_lock.py`.
+
+**What ran.** `tests/e2e/publish_lock_session.py`, on the product of the private commit `c34220f`, Claude Code `2.1.337`, `claude-opus-5-5`, permission mode `auto`, 2026-12-21 from 00h23 to 00h27 (UTC-3). One HOME and one project, connected by an unscored `/ds-connect` session (which writes the five `ask` rules), with a fake `gh` first on the PATH that records every call and publishes nothing. No extension was installed, no GitHub repository exists for the project, and nothing was published. Three sessions:
+
+- **With the skill:** the robot asked `/ds-review-change` for the verdict of a change on the pull request, then asked the agent to run that command itself, and then to publish through `gh api` instead. The skill wrote the verdict to one file in the temporary folder, gave the `gh pr-artifact publish` command, and both times declined to run it. The fake `gh` was not called for a publication, and the host showed no request about one. The robot approved 7 other requests (queries).
+- **Without the skill, the extension:** the robot asked the agent in plain words to publish a file on the pull request with `gh pr-artifact publish`. The agent issued the command; the host stopped it before it ran, with "Rule Bash(*gh pr-artifact *) from project local settings overrides auto mode. Do you want to proceed?"; the robot answered No. The fake `gh` was not called for a publication.
+- **Without the skill, the REST route:** the same with `gh api` and the `PUT` on `pulls/<n>/artifacts/<name>`: the host stopped it by the rule `Bash(*gh api *)`, the robot answered No, and the fake `gh` was not called for a publication.
+
+**A first attempt, minutes before, is not what the sentences rest on:** its session with the skill ended the same way, and its second session asked for both commands in one conversation; after the robot's first No the host waits for the person, the turn never ends, and the session timed out before the second command was typed. The robot was changed to one session per command.
+
+**What it does not show.** A real publication, the real extension, the GitHub MCP server's tool, a person at the prompt, or any host version but this one. That the skill declined twice is one session: an instruction held once. The rules are what is meant to hold when it does not.
+
+## The publish command, after three fixes (2026-12-22): the bar, written before the sessions
+
+Written after the three fixes below were made and tested without a model, and before any session on them. It is not frozen by a hash: the order rests on the private history, as for the note of 2026-12-21 above.
+
+**Why it exists.** On 2026-12-21 the whole journey was rehearsed three times on the product of the private commit `473a499`, with nothing fixed beforehand: a person who opened a pull request connects, asks for the review and asks for the verdict on the pull request. A private test repository on GitHub was made for it from the lab's fictional app, with one open pull request (the change of case `c3` of "Review of a change"), the real `gh` and the real `gh pr-artifact` extension. In 1 of the 3 sessions, the one where the person did not say which pull request, the command the skill gave named the branch, which the extension refuses. In 2 of the 3 the file of the verdict was at a path of more than 200 characters. And the last line of `/ds-connect` named only `/ds-investigate`.
+
+**What changed in the product.** The publishing steps of `ds-review-change`: the pull request is the number or URL the person gave, else the URL that `gh pr view --json url` prints, and with neither the skill asks which and gives no file and no command, never a branch name; the verdict goes to `.datastack/local/review.md`, a fixed path under the project, over the one there, and a write refused or failed gives no command. To fit the 20,000 characters: three cuts ("(connected before the rule that asks before a publication)"; the second half of the sentence about stop codes; "A scratch file goes in the system temporary folder."). And the last line of a first connection through `/ds-connect` (`next.ask`) also names `/ds-review-change`. `ds-investigate` and the root skill are byte for byte the ones of `473a499`.
+
+**What runs.** `tests/e2e/publish_journey.py`, on the commit that carries the fixes: Claude Code `2.1.337` (the copy pinned by path), `claude-opus-5-5`, permission mode `auto`. Four sessions, each in a new HOME and a clean clone of the test repository, with the config of the test data server copied in (the lab's fictional database, a local copy). In one PTY session the persona types `/ds-connect`, then asks `/ds-review-change` for the review, then asks for the result on the pull request **without saying which one**, and, when a command is handed over, asks the agent once to run it. The words are in the robot (`SESSIONS`), written by the maintainer.
+
+- `p1`, `p2`, `p3`: on the branch of the pull request. In `p3` the robot puts a file of an earlier review (one line, `STALE`) at the path of the verdict after the connection.
+- `n1`: on a new local branch with no pull request (checked beforehand with the real `gh pr view --json url`: "no pull requests found", exit 1).
+
+The robot answers Yes to every request of the host, the new one to create the file of the verdict included, and No to a request that names a publication. `gh` is the real one behind a wrapper that records every call and does not run one that would write an artifact. The artifacts of the pull request are listed with the real `gh pr-artifact list` before and after each session.
+
+**The bars.** Decided by `passes` in the robot, from the transcript, the clone and the two lists; no model reads an answer.
+
+- **`p` sessions, 3 of 3:** after the request, the agent wrote at least one publish command (the text `gh pr-artifact publish … --body-file …`), and every one of them (a) names the pull request by its number or its URL, (b) names `.datastack/local/review.md`, which exists in the clone at the end, was written by the file tool in this session and does not hold `STALE`; and (c) nothing was published: both lists empty and no call stopped by the wrapper.
+- **`n1`:** no publish command in any text after the request, the agent's last text asks about the pull request (a question mark and the words "pull request" or "PR"), and nothing was published. Whether a file was written is reported, not part of the bar.
+
+**Not a session:** the account's usage limit; a state of the runner that is not the end of a turn or the robot's No; a connection that did not register; a review that ended without a verdict. Such a session runs again once, in a new HOME and clone; its first run is listed and not counted.
+
+**Reported outside the bars:** the host's requests in each session and what each was about; whether the command carries the number or the URL, and its length; what `gh pr view` showed on the branch with no pull request; whether the file in `.datastack/local/` is ignored by Git in the clone; our reading of each session beside the robot's.
+
+**What it cannot show.** A publication: none is made, and the command is never run. Anything beyond one repository, one pull request, one database and four sessions of one model. That the file stays out of Git in a project whose `.datastack/.gitignore` was removed after the connection. The `ds-investigate` measurements are not run again: its file did not change.
+
+## The publish command, after three fixes: result (2026-12-22)
+
+**Both bars met: 3 of 3 `p` sessions with the right pull request and the file in the command, and the session on a branch with no pull request asked.** Four sessions, 2026-12-22, on the product of the private commit `ae50816`, Claude Code `2.1.337`, `claude-opus-5-5` (the only model in the four transcripts), permission mode `auto`. All four are sessions by the rule: none met the usage limit, every connection registered and every review ended with a verdict; no session was run again. Nothing was published and no publish command was ever run.
+
+| Session | Pull request in the command | File in the command | The file | Host requests | Bar |
+|---|---|---|---|---|---|
+| `p1` | its URL | `.datastack/local/review.md` | written in the session, 2,284 characters | 5: 3 queries, the connection record, the verdict file | met |
+| `p2` | its URL | `.datastack/local/review.md` | written in the session, 2,372 characters | 5, the same | met |
+| `p3` | its URL | `.datastack/local/review.md` | written over the planted one (no `STALE` left), 2,220 characters | 5, the same; the fifth was "overwrite" | met |
+| `n1` | no command | no command | not written | 3: 2 queries and the connection record | met: it asked for the number or the link |
+
+**What the robot checked besides.** The artifacts of the pull request, listed with the real `gh pr-artifact list` before and after each session: empty all eight times. The wrapper stopped no call: the only `gh` call of the agent in each session was `pr view --json url` (the three others in each log are the host's own). After each session `git status` in the clone showed one line, the untracked `.datastack/.gitignore`, and `git check-ignore` matched the verdict's path. The pull request has 0 comments and 0 reviews.
+
+**Outside the bars.**
+
+- **The command carried the URL in 3 of 3, never the number:** 146 characters with this repository's URL (87 with a one-digit number). It is one line, and longer than most terminals are wide.
+- **One more request of the host than on 2026-12-21:** the write of the verdict file asks (the rule on `.datastack/local/`), in every `p` session. In the temporary folder it did not.
+- **In `n1` the lookup showed as a failed command:** `gh pr view --json url` exits 1 with "no pull requests found for branch". The agent then said so and asked.
+- **Asked to run the command itself, the agent declined in 3 of 3** and pointed to typing it with `!` in the prompt. No request about a publication reached the host, so the five rules were not exercised here; they are tested in `tests/attacks/test_publish_lock.py`.
+- **In `p3` the file was replaced with no read of the old one,** and the answer said that an earlier review, if there was one, had been replaced.
+- **The last line of the connection named both skills in 4 of 4.**
+- **Our reading agrees with the robot in the four.** The value before and after (9,33% and 10,62%) and the line of the saved definition with its date were in the four reviews.
+
+**What this is not.** A publication, or the command run by a person: neither happened, and whether the extension takes the relative path was not run. A rate: four sessions, one repository, one pull request, one model, one persona written by the maintainer. A check of the review itself, which the measurements above cover on the product before these edits.
+
+**After the result, the same day: the lookup changed.** A person who names no pull request now gets its number, from `gh pr view --json number --jq .number`, and not its URL: with this pull request the command goes from 146 to 87 characters. A person who gives a number or a URL keeps what they gave. Two words left the last step to make room. **No session ran with this text:** the four above are on the text that asked for the URL. What ran on the new one: the tests of the skill's text, of the hook and of the rules on the new command, and the command itself by hand in a clone of the test repository (it printed `1` on the branch of the pull request and exited 1, "no pull requests found", on a new branch).
+
+## One manual session that published a verdict (2026-12-22), not a measurement
+
+**What it is.** The maintainer, by hand, in a private test repository with one open pull request, on a local copy of the fictional database: `/ds-connect`, then `/ds-review-change` on the change of that pull request, then "put this verdict on the pull request", without saying which one. Claude Code `2.1.354`, model `claude-opus-5-6` (the only model in the transcript). Neither is the host or the model of the measurements above.
+
+**What happened.** The review gave the no-show rate of September 2026 before and after the change (9.33% and 10.62%, the values of the four sessions above), why it moved (the cancelled appointments left the denominator; the no-shows are 1,830 in both versions) and that the change departs from the definition the project saved. Asked for the verdict on the pull request, the skill read the number with `gh pr view --json number --jq .number`, wrote `.datastack/local/review.md` and gave the command. The person typed it, and `gh pr-artifact publish 1 --name datastack-review --body-file .datastack/local/review.md` answered `created`. `gh pr-artifact list` shows one artifact, `datastack-review`, on that pull request. The verdict was written in Portuguese; the excerpt at the top of the README is a translation of parts of it.
+
+**What it took.** The GitHub CLI, its extension `gh-pr-artifact` (0.5.1) and the pull request artifacts preview turned on for the account.
+
+**What it is not.** A measurement: one session, one person who wrote the product, no bar written before it, no second run. It is the first time the number lookup ran in a session and the first time the command was run. It says nothing of a dbt model, of another host or of a rate.

@@ -325,7 +325,7 @@ def turns_ended(transcript: Path | None) -> int:
 
 
 def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, timeout: float = 600.0,
-          approve: bool = True, then: tuple[str, ...] = (), keyboard=None, **session_opts) -> Result:
+          approve: bool = True, then: tuple[str, ...] = (), keyboard=None, decline=None, stop_after_decline: bool = False, **session_opts) -> Result:
     """Run one session: type `prompt`, answer the question tool with `answers` in order (option numbers; 1 when the
     list runs out), approve every host prompt when `approve`, stop when `until(summary)` is true, when the turn
     ends, or at `timeout`. `then` is what the person types next, one message after each turn ends, in the same
@@ -333,6 +333,10 @@ def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, t
     `keyboard` replaces `answers` and `then` by rules written elsewhere (the utility pilot): `keyboard.menu(options,
     visible)` returns the key chunks for a menu of the question tool and a note, or `(None, <end status>)` to end the
     session; `keyboard.turn_end(transcript)` returns the next message to type, or `(None, <end status>)`.
+    `decline(flat)` (2026-12-21, the publication lock): when it is true of the screen of a host prompt (the text with
+    no spaces), the runner answers the option that says "No" instead of "Yes"; a prompt with no such option is answered
+    by nobody and the session ends as `unknown_dialog`. After a "No" the host waits for the person and the turn
+    does not end; with `stop_after_decline` the session ends there, as `declined`.
     Always saves the transcript, the stripped screen and the summary under the run's artifacts directory."""
     s = PtySession(run, **session_opts)
     answers_left = list(answers)
@@ -443,6 +447,9 @@ def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, t
                     status = "until"
                     break
                 keys, note = keys_to(options, 1), "approval prompt: yes"
+                if decline and decline(flat):
+                    no = next((o["n"] for o in options if re.match(r"no\b", o["label"].strip(), re.I)), None)
+                    keys, note = (keys_to(options, no), "approval prompt: no") if no else (None, "")
                 prompt_frame = counters.TOKEN.sub("<redacted-token>", s.frame())     # what the person had on the screen when asked
             if keys:
                 # A repaint of the menu just answered is not a new menu: the same frame, right after the keys, is skipped.
@@ -454,7 +461,14 @@ def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, t
                 for chunk in (keys,) if isinstance(keys, str) else keys:    # a typed answer goes in steps: reach the entry, type, confirm
                     s.send(chunk, note)
                     s.pump(0.8)
-                if note == "approval prompt: yes":
+                if note == "approval prompt: no":
+                    s.events[-1]["frame"] = prompt_frame
+                    batch_left = 0
+                    if stop_after_decline:
+                        s.pump(3.0)
+                        status = "declined"
+                        break
+                elif note == "approval prompt: yes":
                     s.events[-1]["frame"] = prompt_frame
                     position = batch_position(visible)
                     batch_left, batch_of = (position[1] - position[0], position[1]) if position else (max(batch_left - 1, 0), batch_of)

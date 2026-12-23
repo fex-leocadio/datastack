@@ -201,13 +201,13 @@ def test_every_skill_of_the_package_declares_one_hook_the_refusal_of_a_shell_rea
     is one of them: of its hooks only the refusal stayed (founder; independent verifier, conditions 1 and 2: the
     constant of the lib and the frontmatter change together, and what is "held" is read from the frontmatter too)."""
     lib = (root / "bin" / "ds-hook-lib.sh").read_text()
-    assert 'DS_READS_SKILLS="datastack ds-connect ds-investigate"' in lib, "the root too (HQ, 2026-12-08)"
+    assert 'DS_READS_SKILLS="datastack ds-connect ds-investigate ds-review-change"' in lib, "the root too (HQ, 2026-12-08); ds-review-change since 2026-12-20"
     root_fm = [gen.split_frontmatter((root / rel).read_text())[0] for rel in ("SKILL.md.tmpl", "SKILL.md")]
     assert all(fm["name"] == "datastack" and fm["hooks"]["PreToolUse"][0]["hooks"][0]["command"].endswith('exec bash "$HOME/.datastack/bin/ds-hook" reads') for fm in root_fm)
     assert not (root / "skills-agents" / "datastack").exists(), "the root is served to the one host that runs hooks: it has no second rendering"
     assert "DS_HOOK_SKILL" not in lib, "the freeze, the snapshot, the budget, the log and the held ending left on 2026-12-08, and the name that armed them with them"
     names = sorted(p.parent.name for p in (root / "skills").glob("*/SKILL.md.tmpl"))
-    assert names == ["ds-connect", "ds-investigate"]
+    assert names == ["ds-connect", "ds-investigate", "ds-review-change"]
     for name in names:
         for path in (root / "skills" / name / "SKILL.md.tmpl", root / "skills" / name / "SKILL.md"):
             fm = gen.split_frontmatter(path.read_text())[0]

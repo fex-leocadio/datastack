@@ -26,7 +26,7 @@ def _write(tmp_path, groups: dict):
 
 
 def test_every_entry_has_three_languages_and_the_same_fixed_parts(screen):
-    assert set(screen) == {"core", "connect_check", "connect", "ds_connect", "hooks", "investigate", "root", "setup"}
+    assert set(screen) == {"core", "connect_check", "connect", "ds_connect", "hooks", "investigate", "review", "root", "setup"}
     for group, entries in screen.items():
         for key, langs in entries.items():
             assert set(langs) == {"en", "pt", "es"}, (group, key)

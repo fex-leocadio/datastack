@@ -55,6 +55,11 @@
       "Bash(duckdb * --connect*)",
       "Bash(duckdb * -ui*)",
       "Bash(duckdb * --ui*)",
+      "Bash(*gh pr-artifact *)",
+      "Bash(*gh api *)",
+      "Bash(*pr-artifact*)",
+      "Bash(*pulls/*/artifacts*)",
+      "mcp__*__pull_request_artifact_*",
       "Edit(.datastack/local/**)",
       "Edit(.datastack/metrics/**)"
     ],

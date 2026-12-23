@@ -157,8 +157,10 @@ def test_mcp_config_files_are_secret_files_d69(cases):
 
 def test_mcp_ask_is_the_whole_server_d68(cases):
     ask = cases["host_rules"]["claude-code"]["ask"]
-    mcp = [r for r in ask if r["rule"].startswith("mcp__")]
+    mcp = [r for r in ask if r["rule"].startswith("mcp__") and r.get("class") != "publication"]
     assert [r["rule"] for r in mcp] == ["mcp__<server>__*"], "D68 amends D65: one ask on every tool of the registered server"
+    # the one other mcp rule (2026-12-20) names no server and no data tool: the ask before a publication on a pull request
+    assert [r["rule"] for r in ask if r["rule"].startswith("mcp__") and r.get("class") == "publication"] == ["mcp__*__pull_request_artifact_*"]
     r = mcp[0]
     assert r["placeholder"] is True and r["class"] == "sql-executor" and r["verify_in"] == "T2"
     assert "(" not in r["rule"] and "case" in r["when"]

@@ -503,7 +503,9 @@ def test_no_batch_file_and_the_fragment_is_copied(root, section, skill, cases):
     assert gates.decide_bash(cases, cp) == "none"
     shipped = json.loads((SKILL_DIR / "references/hosts/claude-code.json").read_text(encoding="utf-8"))
     assert shipped == gates.host_fragment(cases), "the copied file is the static fragment of cases.yaml"
-    assert not any(r.startswith("mcp__") for r in shipped["permissions"]["ask"]), "the mcp asks come from mcp.locked"
+    # since 2026-12-20 the copied file carries one mcp rule, which names no server: the ask before a publication on a
+    # pull request. The lock of each data server still comes from mcp.locked.
+    assert [r for r in shipped["permissions"]["ask"] if r.startswith("mcp__")] == ["mcp__*__pull_request_artifact_*"], "the mcp asks of the data servers come from mcp.locked"
     guide = (SKILL_DIR / "references/hosts/claude-code.md").read_text(encoding="utf-8")
     for para in ("## Honest label", "Side effect the person must know before approving", cases["host_rules"]["claude-code"]["mcp_rule_check_honest_label"]):
         assert para in guide, para

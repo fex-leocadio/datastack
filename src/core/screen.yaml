@@ -189,10 +189,10 @@ groups:
       en: "Undone: <n> rules left the settings and the connection record was deleted."
       pt: "Desfeito: <n> regras saíram das configurações e o registro da conexão foi apagado."
       es: "Deshecho: <n> reglas salieron de la configuración y el registro de la conexión se borró."
-    next.ask:   # HQ, 2026-12-08: a first connection through /ds-connect ends by saying what comes next
-      en: "Now just ask a question about your data: type `/ds-investigate` and the question, in your own words."
-      pt: "Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras."
-      es: "Ahora solo haz una pregunta sobre tus datos: escribe `/ds-investigate` y la pregunta, con tus palabras."
+    next.ask:   # HQ, 2026-12-08: a first connection through /ds-connect ends by saying what comes next; 2026-12-22: also for who came to review a change
+      en: "Now just ask a question about your data: type `/ds-investigate` and the question, in your own words. To review a change to a query before the merge, type `/ds-review-change` and what changed."
+      pt: "Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras. Para revisar uma mudança numa query antes do merge, digite `/ds-review-change` e o que mudou."
+      es: "Ahora solo haz una pregunta sobre tus datos: escribe `/ds-investigate` y la pregunta, con tus palabras. Para revisar un cambio en una consulta antes del merge, escribe `/ds-review-change` y lo que cambió."
   # A host that runs no hooks (Codex, OpenCode): said once, in place of the hooks a skill declares (D102, D123).
   hooks:
     hooks.advisory:
@@ -223,6 +223,38 @@ groups:
       pt: "Não entra"
       es: "No entra"
 
+  # ds-review-change (2026-12-20): what the verdict of a change says, the saved definition beside it, and the three
+  # texts of a publication, which the person runs (HQ: the skill never publishes; "saved on", never "approved on").
+  review:
+    verdict.moves:
+      en: "This change moves <metric>: <before> before, <after> after."
+      pt: "Esta mudança altera <metric>: <before> antes, <after> depois."
+      es: "Este cambio altera <metric>: <before> antes, <after> después."
+    verdict.same:
+      en: "This change does not move <metric>: <value> before and after."
+      pt: "Esta mudança não altera <metric>: <value> antes e depois."
+      es: "Este cambio no altera <metric>: <value> antes y después."
+    verdict.unclear:
+      en: "I could not tell what this change does to <metric>: <what blocked>."
+      pt: "Não consegui dizer o que esta mudança faz com <metric>: <what blocked>."
+      es: "No pude decir qué hace este cambio con <metric>: <what blocked>."
+    lock.differs:
+      en: "The change departs from the definition of <term> this project saved on <date>: <what differs>."
+      pt: "A mudança diverge da definição de <term> que este projeto salvou em <date>: <what differs>."
+      es: "El cambio se aparta de la definición de <term> que este proyecto guardó el <date>: <what differs>."
+    lock.agrees:
+      en: "The change follows the definition of <term> this project saved on <date>."
+      pt: "A mudança segue a definição de <term> que este projeto salvou em <date>."
+      es: "El cambio sigue la definición de <term> que este proyecto guardó el <date>."
+    publish.command:
+      en: "The verdict is in <path>. Whoever can see the pull request will see these numbers. I do not publish; to put it there, run:"
+      pt: "O veredito está em <path>. Quem vê o pull request vai ver esses números. Eu não publico; para colocá-lo lá, rode:"
+      es: "El veredicto está en <path>. Quien ve el pull request verá estos números. Yo no publico; para ponerlo allí, ejecuta:"
+    publish.no_lock:
+      en: "This project lacks the rule that makes the agent ask before it publishes on a pull request, so I give no command."
+      pt: "Falta neste projeto a regra que faz o agente pedir licença antes de publicar num pull request, então não dou o comando."
+      es: "Falta en este proyecto la regla que hace que el agente pida permiso antes de publicar en un pull request, así que no doy el comando."
+
   # The root skill `datastack` (SKILL.md.tmpl at the root of the checkout): the index, for whoever asks what there is.
   root:
     index.title:
@@ -233,6 +265,10 @@ groups:
       en: "`/ds-investigate`: a question about your business, or a number that looks wrong. It answers from your data with the number, the definition it used and the other readings that would change it."
       pt: "`/ds-investigate`: uma pergunta sobre o seu negócio, ou um número que parece errado. Responde pelo seu dado com o número, a definição usada e as outras leituras que mudariam o resultado."
       es: "`/ds-investigate`: una pregunta sobre tu negocio, o un número que parece estar mal. Responde con tus datos: el número, la definición usada y las otras lecturas que cambiarían el resultado."
+    index.review-change:
+      en: "`/ds-review-change`: a change to a query or a dbt model, before the merge. It runs the query as it was and as it is on your data and says what the change does to the number."
+      pt: "`/ds-review-change`: uma mudança numa consulta ou num modelo dbt, antes do merge. Roda a consulta como era e como ficou no seu dado e diz o que a mudança faz com o número."
+      es: "`/ds-review-change`: un cambio en una consulta o en un modelo dbt, antes del merge. Ejecuta la consulta como era y como quedó sobre tus datos y dice qué hace el cambio con el número."
     index.connect:
       en: "`/ds-connect`: the connection to your data: see what it locked, undo it or switch databases."
       pt: "`/ds-connect`: a conexão com os seus dados: ver o que ela travou, desfazer ou trocar de banco."

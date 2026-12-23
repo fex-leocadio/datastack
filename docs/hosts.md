@@ -11,7 +11,7 @@ What dataStack was run on, and what that run covered.
 
 | Host | Seal | Install | Protection |
 |---|---|---|---|
-| Claude Code 2.1.268 or later (run on 2.1.337, macOS) | full | `./setup` links the skills into `~/.claude/skills` and registers the hooks in `~/.claude/settings.json` | enforced by the host: the `ask` and `deny` rules `/ds-connect` writes; plus the hooks, best-effort |
+| Claude Code 2.1.268 or later (run on 2.1.337, macOS; one session by hand on 2.1.354) | full | `./setup` links the skills into `~/.claude/skills` and registers the hooks in `~/.claude/settings.json` | enforced by the host: the `ask` and `deny` rules `/ds-connect` writes; plus the hooks, best-effort |
 | OpenAI Codex CLI | experimental | `./setup` places links to a rendering without hooks in `~/.agents/skills`. No Codex session was run: that the skills load there is unverified. `/datastack` is not installed there | advisory: the skill text says what not to do; nothing blocks |
 | OpenCode | experimental | the same links; no OpenCode session was run | advisory: nothing blocks |
 | claude.ai, the Claude API | not supported | none | none: no hooks, no project settings |
@@ -29,6 +29,16 @@ Windows (Git Bash, MSYS2): `./setup` copies files instead of linking them and re
 | Neon, RDS, other Postgres hosts and poolers | not tested | nothing |
 | Local files through DuckDB | not part of this release | the skill text still describes this route; it was not measured after the rewrite |
 | Snowflake, BigQuery, Databricks, Redshift, ClickHouse | planned | nothing |
+
+## Reviewing a change
+
+What `/ds-review-change` was run on. Same seals as above.
+
+| What is reviewed | Seal | What was run |
+|---|---|---|
+| A change to a plain SQL query file in a git repository, read through an MCP server on Postgres | full | real sessions on Claude Code 2.1.337, typed by our test robot in `auto` mode, on one fictional project, through a test data server over a local PostgreSQL 16 and not the vendor's: four changes to four query files, three sessions each ([the result](eval/prereg-fatia1.md#review-of-a-change-result-2026-12-21)) |
+| A dbt model (`ref()`, `source()`) | not tested | nothing: the skill text says how it resolves the two, and no session ran on a dbt project |
+| Publishing the verdict on a pull request | full | one session, by hand and not a measurement: the maintainer, on Claude Code 2.1.354, in a private test repository with one open pull request, connected, asked for the review and for the verdict on the pull request, ran the command the skill gave and the verdict was created as an artifact of that pull request ([what it was](eval/prereg-fatia1.md#one-manual-session-that-published-a-verdict-2026-12-22-not-a-measurement)). It needs the GitHub CLI, its extension `gh-pr-artifact` and the pull request artifacts preview turned on for the account. In the sessions of our test robot no publication was made. What else ran: the rules that make Claude Code ask first, against the pinned binary with a fake `gh` ([the tests](../tests/attacks/test_publish_lock.py)), one rehearsal of three real sessions in `auto` mode with a fake `gh` ([Security](../README.md#security), [known limits](../SECURITY.md#known-limits)), and four sessions that went as far as the command, with the real `gh`, the extension and a real pull request ([result](eval/prereg-fatia1.md#the-publish-command-after-three-fixes-result-2026-12-22)) |
 
 ## What the read-only label means on each connection
 

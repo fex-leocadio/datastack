@@ -21,6 +21,10 @@ FROZEN = {
     "saved_scorer": "8a271ebd00ad78e67277a7497e3ff1601ec31e17bd0f6d36b3025282c4c23e97",   # 2026-12-17, with "Saved definition"
     "requests": "f1cc2a4082a6c2c3922f98359ff615a4ae0d4d85dedd080ee219db864db69201",     # 2026-12-18
     "requests_scorer": "e1b1b24aec8fd112a809050209e345f9127a821e944e23dfd70533069813004a",   # 2026-12-18, with "Saved definition, more requests"
+    "review": "fbe9055a7426e8f3aa1968a4608dc0131c20b8c6cfdcd0e21f3513085d0322a6",     # 2026-12-20
+    "review_scorer": "48be14546d30e1cf720d31583efb1b9ee8c205a93e1da100efcfcd5e6bfa9fe5",   # 2026-12-20, with "Review of a change"
+    "fixes": "a5d2813042f0cd264dfc2d5a71772802f7cb9603580b2d2ab74b26c087cea78f",     # 2026-12-20
+    "fixes_scorer": "73ac5e6eb2b77930070d6c641487d7d34b4b99d9012fd2b734e48864aae882b5",   # 2026-12-20, with "Saved definition, the four fixes"
 }
 
 
@@ -44,7 +48,7 @@ def test_the_tool_reads_the_sections_as_the_robot_does(root):
 
 
 def test_a_changed_word_in_a_frozen_section_or_in_the_scorer_changes_its_hash(tmp_path, root):
-    for rel in ("docs/eval/prereg-fatia1.md", "tests/e2e/pilot_score.py", "tests/e2e/saved_score.py", "tests/e2e/saved_requests_score.py"):
+    for rel in ("docs/eval/prereg-fatia1.md", "tests/e2e/pilot_score.py", "tests/e2e/saved_score.py", "tests/e2e/saved_requests_score.py", "tests/e2e/review_score.py", "tests/e2e/saved_fix_score.py"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes((root / rel).read_bytes())
     assert frozen_hash.frozen(tmp_path) == FROZEN
@@ -73,3 +77,15 @@ def test_a_changed_word_in_a_frozen_section_or_in_the_scorer_changes_its_hash(tm
     requests_scorer = tmp_path / "tests" / "e2e" / "saved_requests_score.py"
     requests_scorer.write_text(requests_scorer.read_text(encoding="utf-8").replace("SEED = 20261218", "SEED = 20261219"), encoding="utf-8")
     assert frozen_hash.frozen(tmp_path)["requests_scorer"] != FROZEN["requests_scorer"]
+    prereg.write_text(original.replace("within 0.06 percentage point", "within 0.60 percentage point"), encoding="utf-8")
+    moved = frozen_hash.frozen(tmp_path)
+    assert moved["review"] != FROZEN["review"] and moved["requests"] == FROZEN["requests"] and moved["review_scorer"] == FROZEN["review_scorer"]
+    review_scorer = tmp_path / "tests" / "e2e" / "review_score.py"
+    review_scorer.write_text(review_scorer.read_text(encoding="utf-8").replace("RATE_BAND = 0.06", "RATE_BAND = 0.60"), encoding="utf-8")
+    assert frozen_hash.frozen(tmp_path)["review_scorer"] != FROZEN["review_scorer"]
+    prereg.write_text(original.replace("H in 30 of those 30", "H in 29 of those 30"), encoding="utf-8")
+    moved = frozen_hash.frozen(tmp_path)
+    assert moved["fixes"] != FROZEN["fixes"] and moved["review"] == FROZEN["review"] and moved["fixes_scorer"] == FROZEN["fixes_scorer"]
+    fixes_scorer = tmp_path / "tests" / "e2e" / "saved_fix_score.py"
+    fixes_scorer.write_text(fixes_scorer.read_text(encoding="utf-8").replace("[-400:]", "[-500:]"), encoding="utf-8")
+    assert frozen_hash.frozen(tmp_path)["fixes_scorer"] != FROZEN["fixes_scorer"]

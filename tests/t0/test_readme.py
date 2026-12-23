@@ -3,8 +3,8 @@
 The public page lists what exists, what does not and what is planned. What is checked here against the tree itself:
 the skills list against the skill folders; the planned list against them; the two support tables against the rows
 and seals of docs/hosts.md, in both directions; the line of the top that says what exists today and what is planned
-against the marks of those tables; the two result rows of the "Measured" table and the counts the code
-below names (108 approval requests, the second grade on request c, 12 of 16) against their source pages; the
+against the marks of those tables; the rows of the table of the measurements and the counts the code below names
+(108 approval requests, the second grade on request c, 12 of 16) against their source pages; the
 refusal it prints against the hook, by running it; each cited line of bin/ds-hook against the mode its row names;
 the links and anchors against the files; the badges and links of the top as whole markdown.
 
@@ -13,8 +13,12 @@ seals, the sentence of what does not exist, the cells that say what a skill read
 security table, what each row of the hook table says the mode does, and the FAQ are read by a person and by an
 independent check before each release; no test here would fail if one of those sentences stopped being true. The
 check for a claim of gain is a list of words, not a reading. Since the tone pass of 2026-12-10 (HQ) two rules of form
-are pinned too: the top carries no limit and no count but the loss of the version before this one (the two counts of
-the pilot row; HQ, 2026-12-11), and the reading "no gain shown" is said once."""
+are pinned too: the top carries no limit, and the reading "no gain shown" is said once.
+
+Since 2026-12-22 (HQ, with the release that added /ds-review-change) the page opens with the review of a change, on
+demo data, and the table of the comparison with Claude Code alone, its readings and its caveats live in the result
+page, in "Summary of the measurements", word for word: the checks of those numbers below read that section, and the
+README is checked for the link, for the one sentence of reading and for carrying no count of the comparison."""
 import json
 import os
 import re
@@ -156,7 +160,11 @@ def test_the_seals_of_the_support_matrix_are_those_of_the_hosts_page(root):
 
 def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     readme, prereg = _text(root, "README.md"), _text(root, "docs/eval/prereg-fatia1.md")
-    measured = _section(readme, "Measured")
+    # the table, its readings and its caveats: in the result page since 2026-12-22, no number changed (HQ)
+    measured = _section(prereg, "Summary of the measurements")
+    short = _section(readme, "Measured")
+    assert "(docs/eval/prereg-fatia1.md#summary-of-the-measurements)" in short and not _tables(short), "the README links to the table and carries none"
+    assert "Claude Code alone |" not in readme and not re.search(r"\d+ of \d+", short), "no count of the comparison in the README's own section"
     check = next(r for r in _table(measured, "What was measured") if "Not worse" in r[0])
     pilot = next(r for r in _table(measured, "What was measured") if "Pilot" in r[0])
     assert (check[1], check[2], check[3]) == ("5 of 9", "5 of 9", "9 pairs")
@@ -164,10 +172,10 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert (pilot[1], pilot[2], pilot[3]) == ("0 of 15", "10 of 15", "15 pairs")
     assert "15 complete pairs; right: `solo` 10 of 15, `datastack` 0 of 15" in prereg
     assert "`datastack` 108 in 9 sessions" in prereg and "108 in 9 sessions" in measured
-    assert set(re.findall(r"\b(\d+) approval requests", readme)) <= {"108"} and set(re.findall(r"\b(\d+) in 9 sessions", readme)) == {"108"}
+    assert set(re.findall(r"\b(\d+) approval requests", measured)) <= {"108"} and set(re.findall(r"\b(\d+) in 9 sessions", measured)) == {"108"}
     assert "2 of 3 against 0 of 3" in measured and "**Second grade on request c: `solo` 2 of 3, `datastack` 0 of 3.**" in prereg
     assert set(re.findall(r"\b(\d+ of \d+) (?:indirect|disguised) reads", readme)) == {"12 of 16"} and "12 of 16 indirect forms passed" in _text(root, "SECURITY.md")
-    assert set(re.findall(r"\b(\d+) of 15\b", readme)) == {"0", "10"}
+    assert set(re.findall(r"\b(\d+) of 15\b", measured)) == {"0", "10"} and not re.search(r"\bof 15\b", readme)
     # the saved-definition measurement (2026-12-17): one product, no arm of Claude Code alone, so that column says so
     saved = next(r for r in _table(measured, "What was measured") if "saved definition" in r[0])
     broken = next(r for r in _table(measured, "What was measured") if "saved rule" in r[0])
@@ -187,7 +195,7 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
                      r"\(docs/eval/prereg-fatia1\.md#saved-definition-result-2026-12-17\) on Claude Opus 5\.5 and one fictional database, .* in 3 of 3 pairs; "
                      r"a first run that we discarded had 1 of 2\.", faq)
     assert said, "the FAQ keeps 'is written to' and carries n, the model, the fictional database, the link and the discarded run"
-    assert set(re.findall(r"\b(\d+ of \d+) pairs", readme)) == {"3 of 3"} and len(re.findall(r"had 1 of 2", readme)) == 2
+    assert set(re.findall(r"\b(\d+ of \d+) pairs", readme + measured)) == {"3 of 3"} and len(re.findall(r"had 1 of 2", readme)) == len(re.findall(r"had 1 of 2", measured)) == 1
     # the wider measurement of the saved definition (2026-12-18): the counts of its result, the control and the limit it found
     wider = next(r for r in _table(measured, "What was measured") if "ten ways" in r[0])
     lock = _section(readme, "Metric Lock")
@@ -196,7 +204,18 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert "started from the saved definition in 28 of 30 sessions, and in all three sessions for 8 of 10 requests" in lock
     assert "**D6, D7 and D8 passed in 30 of 30 sessions; D5 in 28 of 30.**" in prereg and "before they read the file, and then used it" in lock
     assert "- **Control of the reuse: `other` in 29 of 30 sessions.**" in prereg and "closed on another reading in 29 of 30 sessions" in lock
-    assert set(re.findall(r"\b(\d+) of 30\b", readme)) == {"28", "29"} and set(re.findall(r"\b(\d+) of 10 requests", readme)) == {"8"}
+    assert set(re.findall(r"\b(\d+) of 30\b", readme)) == {"28", "29", "30"} and set(re.findall(r"\b(\d+) of 10 requests", readme)) == {"8", "10"}
+    # the same test run again after four edits to the skill (2026-12-21): the counts of its result, and the two bars
+    # that were not met are said as limits, with their counts (HQ, 2026-12-20: no second round)
+    again = next(r for r in _table(measured, "What was measured") if "after four edits" in r[0])
+    assert (again[1], again[2], again[3]) == ("30 of 30", "not compared", "30 sessions")
+    assert "- **Reuse: 10 of 10 requests at 3 of 3; 30 of 30 sessions**" in prereg and "- **(b): D5 in 30 of 30.**" in prereg
+    assert "started from the saved definition in 30 of 30 sessions, in all three sessions for 10 of 10 requests, and every one read the file before its first query" in lock
+    assert "**N1w 6 of 12; inherited denominator 0 of 6.**" in prereg and "**By the reading, 0 of the 12 neighbour sessions say they used the saved definition or anything of it**" in prereg
+    assert "marked 6 of 12 answers. By our reading none of the 12 says it used the saved definition" in lock and "no attendance session closed on its denominator" in lock
+    assert "| (c) the offer to save | H in 30 of 30 | **24 of 30** |" in prereg and "**(c): in 6 of the 30 sessions that used the saved definition the answer still ended with the line that offers to save it**" in prereg
+    assert "in 6 of those sessions the answer still ended by offering to save the definition it had just read from the file" in lock
+    assert "an instruction, so the limit above stands" in lock and not re.search(r"\bfixed\b", lock), "a bar that is met is its counts, never 'fixed'"
     # the limit (HQ, 2026-12-18): said once, with both counts, the one of the rule and the one of the reading
     assert len(re.findall(r"nothing in the product decides which metric a saved file applies to", readme)) == 1 and "which metric a saved file applies to" in lock
     assert "- **A neighbouring metric: 3 of 12 sessions failed, all by N1 and all in attendance**" in prereg and "**N2: 0 of 12; no session closed on the no-show rate.**" in prereg
@@ -205,23 +224,76 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert "**2 of 6 attendance sessions with the file closed over every appointment, cancelled included**" in prereg and "**and 0 of 6 with no file did.**" in prereg
     assert "In 2 of the 6 attendance sessions" in lock and "0 of 6 used that denominator" in lock
     assert "31 sessions, the ones the frozen section names" in prereg and "We read 31 of the transcripts" in measured
-    # the same number wherever the page says it, and never a percentage or a claim of gain
+    # the review of a change (2026-12-21): the counts of its result by the bars, the lower of the two runs of the
+    # product's arm, and no verdict of gain (the frozen section defines none)
+    review = next(r for r in _table(measured, "What was measured") if "reviewed before the merge" in r[0])
+    assert (review[1], review[2], review[3]) == ("12 of 12", "11 of 12", "12 sessions per arm")
+    assert "the product passed the four cases in 3 of 3 (12 of 12 sessions) and Claude alone passed three of the four (11 of 12)" in prereg
+    assert "datastack: 4 of 4 cases at 3 of 3; 12 of 12 sessions" in prereg, "the second run of the product's arm, and the README gives the lower of the two"
+    assert "- **Approval requests:** 68 in the 12 sessions of the product" in prereg and "asked for approval 68 times in its 12 sessions" in measured
+    assert "passed one case of four by the same bars (7 of 12)" in prereg and "it had failed 5 of 12 by the same rule" in measured
+    assert "By the reading Claude alone is at 10 of 12 sessions" in prereg and "failed 1 of its 12 sessions (2 by our reading of the answers)" in measured
+    assert "**No verdict of gain is defined.**" in prereg and "does not show a difference at three sessions per case" in measured
+    assert "In 11 of the 12 sessions of the product one `git show` of the earlier version failed" in prereg and "failed on screen in 11 of its 12 sessions" in measured
+    # the same number wherever the page says it, and never a claim of gain
     top = readme[:readme.index("\n## ")]
-    # The top sends to the measurement and carries one result, the loss of the version before this one (HQ, 2026-12-11:
-    # "Ninguém mais publica derrota"): the two counts of the pilot row, in the row's order, and no other count.
-    assert "[losses included](#measured)" in top
-    assert re.findall(r"\d+ of \d+", top) == [pilot[1], pilot[2]] == ["0 of 15", "10 of 15"], "the only counts of the top are the pilot's"
-    lost = re.search(r"^The version before our first release lost to Claude Code alone, 0 of 15 against 10 of 15\. .*published both results\.$", top, re.M)
-    assert lost, "the loss is said in the top as the table has it: dataStack 0 of 15, Claude Code alone 10 of 15"
-    assert set(re.findall(r"\b(\d+) of 9\b", readme)) == {"5"}, "one result of the check, everywhere"
-    assert len(re.findall(r"no gain shown", readme, re.I)) == 1, "the reading is said once (HQ, 2026-12-10)"
-    assert not re.search(r"\d\s?%", readme), "no percentage: the counts are small and are given as counts"
+    # The top sends to the measurement and carries no count of it (HQ, 2026-12-22: the comparison with Claude Code alone
+    # leaves the front of the page; until then the top carried the two counts of the pilot row). The loss is in the
+    # summary, in its row and in the sentence that says the product was rewritten.
+    assert "[How it was measured](#measured)" in top and not re.findall(r"\d+ of \d+", top) and "Claude Code alone" not in top
+    assert (pilot[1], pilot[2]) == ("0 of 15", "10 of 15") and "**The pilot lost, so we rewrote the product.**" in measured
+    # the check was run again on 2026-12-21 (the skill changed): its row carries its own counts, and the reading stays "not worse"
+    rerun = next(r for r in _table(measured, "What was measured") if "The check run again" in r[0])
+    assert (rerun[1], rerun[2], rerun[3]) == ("6 of 9", "5 of 9", "9 pairs")
+    assert "**Reading: not worse** (9 complete pairs; right: `solo` 5, `datastack` 6;" in prereg
+    assert "The second time the counts were 6 of 9 and 5 of 9: one session, which this check cannot tell from no difference." in measured
+    assert set(re.findall(r"\b(\d+) of 9\b", measured)) == {"5", "6"} and len(re.findall(r"\b6 of 9\b", measured)) == 2, "the two results of the check, and the second said twice"
+    assert not re.search(r"\bof 9\b", readme)
+    assert len(re.findall(r"no gain shown", readme, re.I)) == 1 and "not worse than Claude Code alone, no gain shown yet" in short, "the reading is said once (HQ, 2026-12-10)"
+    # No percentage for a count of sessions: the counts are small and are given as counts. The only percentages of the
+    # page are data, not measurements: the two values of the rate in the scene of the top, which are the ones of the
+    # session the result page describes.
+    assert not re.search(r"\d\s?%", measured) and not re.search(r"\d\s?%", readme[len(top):]), "no percentage outside the scene of the top"
+    assert set(re.findall(r"\d[\d.,]*%", top)) == {"9.33%", "10.62%"} and "(9.33% and 10.62%, the values of the four sessions above)" in prereg
     gain = r"\b(better than|more accurate than|ahead of|outperform\w*|beats|improves? on|wins? over)\b"
-    assert not re.search(gain, readme), "no claim of gain"
+    assert not re.search(gain, readme) and not re.search(gain, measured), "no claim of gain"
+    assert not re.search(r"\b(better|best|unique|first|the only|only one)\b", top, re.I), "the top sells with what happened, not with a rank (HQ, 2026-12-22)"
+    assert not re.search(r"one line of SQL|one-line change", readme, re.I), "the change of the example is two lines (+2 -2 on its pull request; HQ, 2026-12-22)"
     # every anchor into the result page is a heading of it
     slugs = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#{2,3} (.+)$", prereg, re.M)}
-    for anchor in re.findall(r"docs/eval/prereg-fatia1\.md#([a-z0-9-]+)", readme):
+    for anchor in re.findall(r"docs/eval/prereg-fatia1\.md#([a-z0-9-]+)", readme) + re.findall(r"\]\(#([a-z0-9-]+)\)", measured):
         assert anchor in slugs, anchor
+
+
+def test_the_page_opens_with_the_review_of_a_change_and_says_what_the_excerpt_is(root):
+    """HQ, 2026-12-22: the page opens with the scene of /ds-review-change (two lines of SQL, the rate before and after, no
+    new no-show, the verdict on the pull request before the merge, the saved definition), says the data is demo data and
+    shows an excerpt of a verdict. The excerpt is of the one session the result page describes as manual, and the
+    caption says what was done to it. That the translation is faithful is read by a person."""
+    readme, prereg = _text(root, "README.md"), _text(root, "docs/eval/prereg-fatia1.md")
+    top = readme[:readme.index("\n## ")]
+    quote = [l for l in top.splitlines() if l.startswith(">")]
+    assert 3 <= len(quote) <= 12 and quote[0].startswith("> **This change moves the no-show rate of September 2026: 9.33% before, 10.62% after.**")
+    assert any(l.startswith("> **Saved definition:** the change departs from the definition") for l in quote)
+    for words in ("two lines of SQL", "Not one more patient missed an appointment", "before the merge", "on the pull request", "departs from the definition your team saved"):
+        assert words in top.split("\n>")[0], words
+    caption = next(l for l in top.splitlines() if l.startswith("*From the verdict"))
+    assert "[one real session](docs/eval/prereg-fatia1.md#one-manual-session-that-published-a-verdict-2026-12-22-not-a-measurement)" in caption
+    assert "Demo data: a fictional scheduling platform for clinics." in caption and "Translated from Portuguese" in caption and "marks a cut" in caption
+    manual = _section(prereg, "One manual session that published a verdict (2026-12-22), not a measurement")
+    assert "the no-shows are 1,830 in both versions" in manual and "> | No-shows | 1,830 | 1,830 |" in quote
+    assert "**What it is not.** A measurement:" in manual and "answered `created`" in manual
+
+
+def test_what_publishing_on_a_pull_request_needs_is_said(root):
+    """HQ, 2026-12-22: the page says what publishing the verdict needs: the GitHub CLI, the extension and the preview."""
+    readme, hosts = _text(root, "README.md"), _text(root, "docs/hosts.md")
+    row = next(r for r in _table(_section(hosts, "Reviewing a change"), "What is reviewed") if r[0] == "Publishing the verdict on a pull request")
+    for text in (_section(readme, "Skills"), _section(readme, "FAQ"), row[2]):
+        assert "`gh`" in text or "GitHub CLI" in text
+        assert "`gh-pr-artifact`" in text and "pull request artifacts preview turned on for" in text
+    assert "gh extension install github/gh-pr-artifact" in _section(readme, "Skills")
+    assert row[1] == "full" and "one session, by hand and not a measurement" in row[2]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the hooks are not registered on Windows in this version")
@@ -264,9 +336,10 @@ def test_the_top_of_the_readme_is_short_and_its_badges_are_few(root):
     badges = re.findall(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)", readme)
     assert len(badges) <= 3, badges
     assert all(b in top for b in badges), "badges only at the top"
-    prose = [l for l in top.splitlines() if l.strip() and not l.startswith("```")]
+    prose = [l for l in top.splitlines() if l.strip() and not l.startswith("```") and not l.startswith(">")]     # the excerpt has its own limit
     assert len(prose) <= 15, len(prose)
-    assert top.startswith("# dataStack\n\n**A data team inside your coding agent.**"), "the page opens with what the product does"
+    assert top.startswith("# dataStack\n\n**Someone changes two lines of SQL, and the no-show rate goes from 9.33% to 10.62%."), "the page opens with the scene (HQ, 2026-12-22)"
+    assert "\n**A data team inside your coding agent.** " in top, "what the product does comes right after the scene"
     assert not re.search(r"\bnot (?:run|shown|tested|verified|supported)\b|unverified|experimental", top), "the limits come after the top, once, with their link (HQ, 2026-12-10)"
     assert "(#measured)" in top, "the badge of the test against the agent alone points at the measurement"
     sections = re.findall(r"^## (.+)$", readme, re.M)

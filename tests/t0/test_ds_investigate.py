@@ -112,7 +112,8 @@ def test_the_answer_holds_the_number_the_definition_the_readings_and_one_last_li
     assert [n for n, _ in items] == ["1", "2", "3", "4", "5"]
     assert items[0][1].startswith("**The number,**") and items[1][1].startswith("**The definition used,**")
     assert items[2][1].startswith("**Other readings that change the number:**")
-    assert items[4][1] == "Last, one line: `hint.save`. It is not a question: ask nothing and wait for nothing."
+    # 2026-12-20 (the measurement of 2026-12-18: the line was offered in 84 of 84 sessions, also after a saved definition was used)
+    assert items[4][1] == "Last, one line: `hint.save`; none when the answer said `saved.used`. It is not a question: ask nothing and wait for nothing."
     assert "a fix is text, never run" in items[0][1]
     # what the person asked of the answer wins, and their own last line stays last
     assert "What the person asked of the answer wins over this order" in answer and "When they ask for a last line, `hint.save` goes right before it." in answer

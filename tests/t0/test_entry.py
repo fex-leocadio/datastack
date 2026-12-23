@@ -61,7 +61,8 @@ def test_the_root_has_one_rule_per_skill_of_the_package_and_names_no_other(root_
     route = body.split("## Route")[1].split("\n## ")[0]
     rules = re.findall(r"^\d\. \*\*.*?: `(ds-[a-z-]+)`", route, re.M)
     assert sorted(rules) == PACKAGE, "every skill that ships has its rule in the front door, and only those"
-    assert rules == ["ds-connect", "ds-investigate"], "two skills (founder, 2026-12-08): the connection first, then the question; there is no catch-all"
+    assert rules == ["ds-connect", "ds-review-change", "ds-investigate"], ("three skills since 2026-12-20 (HQ and Fex): the connection first, then the review "
+                                                                           "of a change (a diff is named, so it is tried before the open question), then the question; there is no catch-all")
     named = set(re.findall(r"`(ds-[a-z-]+)`", body)) | set(re.findall(r"`/(ds-[a-z-]+)`", body))
     assert named == set(PACKAGE), "a skill that does not ship is never named"
     assert "Route only to the skills of this package: " + ", ".join(f"`{n}`" for n in PACKAGE) in body
@@ -69,7 +70,8 @@ def test_the_root_has_one_rule_per_skill_of_the_package_and_names_no_other(root_
 
 RULES = [
     "1. **The connection itself** (connect or switch the database, see or undo what the connection locked, the status of the connection): `ds-connect`.",
-    "2. **A question about the business that the data answers, or a number that looks wrong** (\"how much\", \"how many\", \"what was the total\", "
+    "2. **A change to a query or a dbt model, to review before it is merged** (a diff, a branch or a pull request, and what it does to a number): `ds-review-change`.",
+    "3. **A question about the business that the data answers, or a number that looks wrong** (\"how much\", \"how many\", \"what was the total\", "
     "two figures that do not match, a total that looks strange): `ds-investigate`.",
 ]
 
@@ -83,7 +85,8 @@ def test_what_each_rule_of_the_root_says_is_pinned_word_for_word(root_skill):
     assert [line for line in route.splitlines() if re.match(r"\d\. ", line)] == RULES
     assert "The first rule that fits decides, with no question first:" in route
     assert not re.search(r"x-ray|raio-x|discovery|first door", body, re.I), "nothing of what left v0.0.1 is named, in the text or in the index"
-    assert "Sends a business question or a number that looks wrong to ds-investigate and the connection to ds-connect; anything else it leaves to you." in description(gen.ROOT_SKILL)
+    assert ("Sends a business question or a number that looks wrong to ds-investigate, a change to a query to review before the merge to ds-review-change "
+            "and the connection to ds-connect; anything else it leaves to you.") in description(gen.ROOT_SKILL)
 
 
 def test_the_root_loads_the_skill_itself_and_asks_nothing(root_skill):
@@ -94,9 +97,9 @@ def test_the_root_loads_the_skill_itself_and_asks_nothing(root_skill):
     assert "ask no question of your own" in body and "with no question first" in body
     assert "AskUserQuestion" not in body and "single-choice question" not in body
     assert ("- **The person asks what dataStack does or which skills it has, or typed the command with no request:** answer with the index and nothing else, "
-            "in the language of their message: `index.title`, then `index.investigate` and `index.connect`, one per line. Those three lines are the whole answer: "
+            "in the language of their message: `index.title`, then `index.investigate`, `index.review-change` and `index.connect`, one per line. Those four lines are the whole answer: "
             "nothing before them and nothing after, and no question.") in body
-    assert ("- **Anything else** (a request about data that neither rule fits, code, a text): answer it directly, as you would if this skill had not loaded. "
+    assert ("- **Anything else** (a request about data that no rule fits, code, a text): answer it directly, as you would if this skill had not loaded. "
             "Name no skill for it.") in body, "D1 as amended on 2026-12-08: the model answers alone, with no mention of a skill to come"
     prose = body.split("**Screen text**")[0]                                     # the catalog's table apart
     assert "Stop with `DONE`" not in prose and "stop code" not in prose, "the root carries no core: it has no stop code to write"
@@ -272,7 +275,11 @@ def test_a_first_connection_through_ds_connect_ends_there_or_hands_the_question_
     assert first.strip() == HAND_OVER, "pinned whole: no menu of this skill follows a first connection"
     row = gen.load_screen()["ds_connect"]["next.ask"]
     assert all("`/ds-investigate`" in row[lang] for lang in ("en", "pt", "es")), "the next step, named, in each language"
-    assert row["pt"] == "Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras."
+    # HQ, 2026-12-22: the end of a connection also names the review, for who came to review a change
+    assert all("`/ds-review-change`" in row[lang] and row[lang].index("`/ds-investigate`") < row[lang].index("`/ds-review-change`") for lang in ("en", "pt", "es"))
+    assert "ds-review-change" in PACKAGE, "the second skill it names ships with it"
+    assert row["pt"] == ("Agora é só fazer uma pergunta sobre os seus dados: digite `/ds-investigate` e a pergunta, com as suas palavras. "
+                         "Para revisar uma mudança numa query antes do merge, digite `/ds-review-change` e o que mudou.")
     assert not re.search(r"x-ray|raio-x|discovery|first door", skill, re.I), "nothing of what left v0.0.1 is named"
     assert step1.count("- **") == 3 and step1.split("- **Registered:**")[1].startswith(" after the status line, one question:"), "the menu is only for a project already registered"
     short = step1.split("- **A data server without a lock, or a lock of an earlier version:**")[1].split("\n- **")[0]

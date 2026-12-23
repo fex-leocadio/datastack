@@ -98,6 +98,11 @@ The deny list keeps its order: `!` removes paths from the rules listed before it
 | `Bash(duckdb * --connect*)` | cli-flag | always |
 | `Bash(duckdb * -ui*)` | cli-flag | always |
 | `Bash(duckdb * --ui*)` | cli-flag | always |
+| `Bash(*gh pr-artifact *)` | publication | always |
+| `Bash(*gh api *)` | publication | always |
+| `Bash(*pr-artifact*)` | publication | always |
+| `Bash(*pulls/*/artifacts*)` | publication | always |
+| `mcp__*__pull_request_artifact_*` | publication | always; the artifact tools of a GitHub MCP server, whatever the server is called |
 | `Edit(.datastack/local/**)` | local-registry | always |
 | `Edit(.datastack/metrics/**)` | metric-contract | always |
 
@@ -170,6 +175,11 @@ The placeholder `mcp__<server>__*` is filled by the `connect` section with the s
       "Bash(duckdb * --connect*)",
       "Bash(duckdb * -ui*)",
       "Bash(duckdb * --ui*)",
+      "Bash(*gh pr-artifact *)",
+      "Bash(*gh api *)",
+      "Bash(*pr-artifact*)",
+      "Bash(*pulls/*/artifacts*)",
+      "mcp__*__pull_request_artifact_*",
       "Edit(.datastack/local/**)",
       "Edit(.datastack/metrics/**)"
     ],

@@ -14,6 +14,7 @@ dataStack runs inside your coding agent, so what the agent reads goes to the mod
 - the names of schemas, tables and columns;
 - the row the read-only check returns (role name, flags, counts);
 - every query and its result: aggregates, and row values when a query returns rows;
+- with `/ds-review-change`: the changed file as it was at the base commit and as it is now, the diff between them, the definitions saved in `.datastack/metrics/` and what else of the project the review needs;
 - the list of projects, when the data server offers one;
 - the names of the tools and MCP servers of the session, and the versions of the host and of the clients it finds;
 - the variable names in `.env.example`, and the names of data files in the project;
@@ -28,7 +29,7 @@ A read-only role limits what can be changed, not what can be read. If a table sh
 
 ## Network calls dataStack makes
 
-Without asking, one: the version check. At the start of `/ds-connect` and `/ds-investigate`, `~/.datastack/bin/ds-update-check` runs `git ls-remote` against this repository's public URL to compare the release branch with your checkout. It sends nothing about you or your project beyond what any anonymous git request carries (your IP address, to GitHub). The answer is cached (60 minutes when up to date). If it is blocked, you only lose the upgrade notice.
+Without asking, one: the version check. At the start of `/ds-connect`, `/ds-investigate` and `/ds-review-change`, `~/.datastack/bin/ds-update-check` runs `git ls-remote` against this repository's public URL to compare the release branch with your checkout. It sends nothing about you or your project beyond what any anonymous git request carries (your IP address, to GitHub). The answer is cached (60 minutes when up to date). If it is blocked, you only lose the upgrade notice.
 
 With your yes: `git pull` when you accept an upgrade, one more `git ls-remote` when you snooze an upgrade notice, and `git fetch` when you run `./setup --channel`.
 
@@ -54,8 +55,9 @@ By `/ds-connect`, in the project:
 | `.datastack/local/connections.md` | the connection record: route, server name, role name, the check's result. The skill is told to write no password and no connection string there | no |
 | `.datastack/local/proposed-host/claude-code.json` | a copy of the rules it proposed | no |
 | `.datastack/metrics/<name>.md` | only when you ask to save a definition: the rule of one number and its query, in text; the skill is told to put no result there | yours to commit or not |
+| `.datastack/local/review.md` | written by `/ds-review-change`, only when you ask for its verdict on a pull request: the verdict, numbers included. A second review replaces it; Undo in `/ds-connect` leaves it | no, while `.datastack/.gitignore` is there: nothing checks that file again |
 
-The skills are told to store no query result in your project. A scratch file for a calculation may go to the system's temporary folder. Your agent keeps its own session transcripts, as it does without dataStack.
+The skills are told to store no query result in your project, with one exception, the verdict below. A scratch file for a calculation may go to the system's temporary folder. When you ask `/ds-review-change` for its verdict on a pull request, it writes the verdict, numbers included, to `.datastack/local/review.md` (Claude Code asks you before that write) and gives you the command that publishes it; it is told not to run that command, and a rule makes Claude Code ask you if the agent tries ([limits](../SECURITY.md#known-limits)). What you publish is on GitHub, for whoever can see the pull request. Your agent keeps its own session transcripts, as it does without dataStack.
 
 ## Removing it
 

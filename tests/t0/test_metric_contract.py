@@ -16,7 +16,7 @@ from tools import gates, gen
 
 pytestmark = pytest.mark.t0
 RULE = "Edit(.datastack/metrics/**)"
-SKILLS = ("ds-connect", "ds-investigate")
+SKILLS = ("ds-connect", "ds-investigate", "ds-review-change")
 
 
 @pytest.fixture(scope="module")

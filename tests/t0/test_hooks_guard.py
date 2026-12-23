@@ -851,7 +851,7 @@ def test_reading_a_long_command_stays_far_from_the_deadline_and_a_longer_one_is_
     assert all((counters.shell_read(cmd, "/abs/project")[0] is not None) is refused for cmd, refused in sweep[::7])
 
 
-READING_SKILLS = ("ds-connect", "ds-investigate")   # the package since 2026-12-08: each declares one hook, the refusal
+READING_SKILLS = ("ds-connect", "ds-investigate", "ds-review-change")   # the package since 2026-12-08: each declares one hook, the refusal
 # The cells of the measure of 2026-12-05 (.local/passo4-pre/segredo/RELATORIO.md): the four searches that read the
 # files with no question from the host, the named reads the host's rule denies, and the three it only asks about.
 SEARCHES = ("grep -r token .", "git grep token", "git grep --untracked token", "git grep --no-index token", "/usr/bin/grep -r token .")
@@ -1003,7 +1003,8 @@ def test_the_settings_hook_gives_a_marked_session_that_refusal_and_nothing_else(
     assert hook(world, "nope", "{}").returncode == 2, "a mode the script does not know is the one thing that ends with status 2"
 
 
-@pytest.mark.parametrize("skill,marked", [("ds-connect", True), ("ds-investigate", True), ("datastack", True), ("review", False), ("ds-connect-x", False),
+@pytest.mark.parametrize("skill,marked", [("ds-connect", True), ("ds-investigate", True), ("ds-review-change", True), ("datastack", True), ("review", False), ("ds-connect-x", False),
+                                          ("ds-review", False), ("ds-review-change-x", False),
                                           ("ds-discovery", False),      # left the package on 2026-12-08
                                           ("ds-connect ds-investigate", False), ("datastack ds-connect", False), (" ds-connect", False), ("ds-connect ", False),
                                           ("", False), ("*", False)])

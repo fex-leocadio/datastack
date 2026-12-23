@@ -22,7 +22,7 @@ DS_HOOK_STATE="$DS_STATE_DIR/hooks"
 # moment it loads): each declares one hook, the refusal of a shell read of what no skill may read. Loading one marks the session with `reads`, and from then on the hook of its frontmatter and
 # the PreToolUse of the settings refuse that read. Until 2026-12-08 one more constant named the skill whose load armed
 # a freeze, a snapshot, a query budget, an evidence log and a held ending; they left with the reset of v0.0.1.
-DS_READS_SKILLS="datastack ds-connect ds-investigate"
+DS_READS_SKILLS="datastack ds-connect ds-investigate ds-review-change"
 # What `setup` registers in the Claude Code settings, as EVENT:MODE: the
 # PreToolUse of the settings gives the refusal where a frontmatter hook does not run, inside a subagent and after a
 # resume, and the PostToolUse marks a session that loaded a skill through the Skill tool. The other two do

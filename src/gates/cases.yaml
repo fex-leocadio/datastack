@@ -603,6 +603,34 @@ host_rules:
       - {rule: "Bash(duckdb * --connect*)", class: cli-flag}
       - {rule: "Bash(duckdb * -ui*)", class: cli-flag}
       - {rule: "Bash(duckdb * --ui*)", class: cli-flag}
+      # Publication on a pull request (HQ and Fex, 2026-12-20; `ds-review-change`). The skill never publishes: it
+      # writes the verdict to a file and gives the command to the person. That alone is prose, and in the auto mode
+      # the model can run the command it printed, so the host asks, as it does before psql. HQ named
+      # `Bash(gh pr-artifact *)` and `Bash(gh api *)` (the REST `PUT /repos/{o}/{r}/pulls/{n}/artifacts/{name}`
+      # publishes without the extension) and the artifact tool of the GitHub MCP server. Independent verifier,
+      # 2026-12-20, pinned host 2.1.337, fake API, 56 sessions: the two rules with a leading `*` (the form of the
+      # psql rule) stop everything the two without it stop, and also `eval '...'`, `echo ... | sh` and a script
+      # written and run in the same command; the two rules keyed on the target (`*pr-artifact*`, the path
+      # `pulls/*/artifacts`) also stop `curl` to that endpoint, `python3 -c` with the call inside and
+      # `gh extension exec pr-artifact`. In the auto mode an interactive session shows the prompt ("Rule ... overrides
+      # auto mode") and a headless one denies; a person's `allow` (`Bash`, `Bash(gh *)`) does not take the ask away.
+      # The MCP rule has a `*` where the server's name goes, so the installer does not need that name (honoured as
+      # `ask` on 2.1.337; with parentheses it matches nothing). NOT stopped by any of them, measured: a script file
+      # that holds the call (`sh publish.sh`, `make publish`), text put together at run time (base64 into `sh`,
+      # strings split inside `python3 -c`). Not verified: the real name of the GitHub server's tool (its doc names
+      # the feature `pull_request_artifacts`, not the tool; another name and this rule matches nothing, with no
+      # warning) and any host other than 2.1.337. The limit is said in README ("Security") and SECURITY.md.
+      - rule: "Bash(*gh pr-artifact *)"
+        class: publication
+      - rule: "Bash(*gh api *)"
+        class: publication
+      - rule: "Bash(*pr-artifact*)"
+        class: publication
+      - rule: "Bash(*pulls/*/artifacts*)"
+        class: publication
+      - rule: "mcp__*__pull_request_artifact_*"
+        class: publication
+        when: "always; the artifact tools of a GitHub MCP server, whatever the server is called"
       # Local registry (D29): per-machine connections, proposed host fragments, local copies.
       - rule: "Edit(.datastack/local/**)"
         class: local-registry
