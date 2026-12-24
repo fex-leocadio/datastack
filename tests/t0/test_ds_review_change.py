@@ -23,6 +23,13 @@ COUNT = "grep -cE 'p[r]-artifact' .claude/settings.local.json"
 VERDICT_FILE = ".datastack/local/review.md"
 PR_LOOKUP = "gh pr view --json number --jq .number"
 PUBLISH = f"gh pr-artifact publish <number or URL> --name datastack-review --body-file {VERDICT_FILE}"
+# 0.1.1 (HQ, 2026-12-23): the line that keeps `.datastack/local/` out of git even without `.datastack/.gitignore`, in the
+# repository's own `info/exclude`, added only when it is not there. One chain, the same in the connect section (in front
+# of the copy of the fragment) and here (behind the count of step 1, closed by `; true`).
+EXCLUDE_LINE = "**/.datastack/local/"
+EXCLUDE = ("l='**/.datastack/local/'; e=$(git rev-parse --git-path info/exclude 2>/dev/null) "
+           """&& ! grep -qsxF "$l" "$e" && printf '\\n%s\\n' "$l" >> "$e\"""")
+COUNT_AND_EXCLUDE = f"{COUNT}; {EXCLUDE}; true"
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +75,8 @@ def test_the_two_versions_run_on_the_data_and_what_does_not_run_is_unclear(skill
         "**Before** is the file at `git merge-base HEAD <base>` (the base the person named, else `main`), read with `git show COMMIT:PATH`, the hash written out, unquoted, no shell variable.",
         "**After** is the file in the working tree.",
         f"The diff: `git diff COMMIT -- PATH {EXCLUSIONS}`.",
-        "**Both run on the data, in this conversation.** Each version goes whole, as a subquery or a `WITH` of one read statement, through the route below.",
+        "**Both run on the data, in this conversation.** Each version goes whole, as a subquery or a `WITH` of one read statement.",
+        "Every query goes through the route the registry names",   # 0.1.1: "through the route below" left the line above; the route is said here
         "In a dbt model, `{{ ref('x') }}` and `{{ source('a', 'b') }}` become the relation of that name, once you have seen it in the database.",
         "(other Jinja, a macro, several statements, DDL, a missing relation) makes the verdict `verdict.unclear`, with what blocked.",
         "Never run `dbt`. Never create a table, a view or a temporary object.",
@@ -82,10 +90,17 @@ def test_the_verdict_says_what_the_change_does_and_never_approves(skill):
     text = body(skill)
     verdict = text.split("## The verdict")[1].split("## Saved definitions")[0]
     assert [l[:2] for l in verdict.splitlines() if l[:2] in ("1.", "2.", "3.", "4.", "5.")] == ["1.", "2.", "3.", "4.", "5."]
-    for key in ("verdict.moves", "verdict.same", "verdict.unclear", "lock.differs", "lock.agrees"):
+    for key in ("verdict.moves", "verdict.same", "verdict.unclear"):
         assert f"`{key}`" in verdict, key
+    # 0.1.1: line 3 of the verdict sends to "Saved definitions", which names the two texts (they were named in both places)
+    assert '3. **The saved definition,** when one holds for this metric ("Saved definitions" below).' in verdict
+    saved = text.split("## Saved definitions")[1].split("## What is never done")[0]
+    for key in ("lock.differs", "lock.agrees"):
+        assert f"`{key}`" in saved, key
     assert 'each is the question, the query that ran, its result and what it does to the number. "No change" is a finding.' in verdict
-    assert "**Without the evidence that decides, the verdict is `verdict.unclear`:**" in verdict
+    assert "**Without the evidence that decides, the verdict is `verdict.unclear`:** a result cut short, a period you could not fix." in verdict
+    # a version that did not run is said where the two versions are ("makes the verdict `verdict.unclear`, with what blocked")
+    assert "Anything else that keeps a version from running as one read statement" in text.split("## The two versions")[1].split("## Queries")[0]
     assert 'Never "approved" and never "safe to merge": you say what the change does, and the person decides.' in verdict
     for lang, said in (("en", "saved on <date>"), ("pt", "salvou em <date>"), ("es", "guardó el <date>")):
         for key in ("lock.differs", "lock.agrees"):
@@ -116,7 +131,7 @@ def test_publishing_gives_a_file_and_a_command_and_no_command_without_the_rule(s
     text = body(skill).split("## Publishing, only when the person asks for the verdict on the pull request")[1]
     steps = [l for l in text.splitlines() if l[:2] in ("1.", "2.", "3.", "4.", "5.")]
     assert len(steps) == 4
-    assert steps[0] == (f"1. Exactly `{COUNT}`. On 0: read `references/connect.md`, "
+    assert steps[0] == (f"1. Exactly `{COUNT_AND_EXCLUDE}`. On 0: read `references/connect.md`, "
                         "do its run for a lock of an earlier version, count again. Still 0: `publish.no_lock`, no command.")
     # HQ, 2026-12-22: the pull request is the one the person named, else the one of this branch, read and never guessed;
     # with neither the skill asks and gives nothing. A branch name is not a pull request: the extension refuses it.
@@ -130,7 +145,7 @@ def test_publishing_gives_a_file_and_a_command_and_no_command_without_the_rule(s
     assert "temporary folder" not in text and "<that file>" not in text and "as the person gave it" not in text
     assert len(PUBLISH.replace("<number or URL>", "1")) == 87 and len(PUBLISH.replace("<number or URL>", "1234")) <= 100, "with a number the command fits a line of 100 columns (with a URL it does not)"
     # the count asks nothing and finds the rule; the command the person gets is one the host asks about
-    assert gates.decide_bash(cases, COUNT) == "none"
+    assert gates.decide_bash(cases, COUNT) == "none" and gates.decide_bash(cases, COUNT_AND_EXCLUDE) == "none"
     settings = json.dumps(gates.apply_fragment({}, gates.host_fragment(cases), ["supabase"])[0])
     import re
     assert len(re.findall(r"p[r]-artifact", settings)) >= 1 and not re.findall(r"p[r]-artifact", json.dumps(earlier_fragment(cases)))
@@ -148,7 +163,7 @@ def test_publishing_gives_a_file_and_a_command_and_no_command_without_the_rule(s
 def test_every_command_the_skill_gives_passes_the_hook_and_asks_nothing(world, cases):   # noqa: F811
     """The hook refuses a `git diff` without the two exclusions, so the skill gives the form that passes."""
     passes = ["git merge-base HEAD main", "git show abc1234:reports/no_show_rate.sql", "git show abc1234:models/marts/fct_orders.sql",
-              f"git diff abc1234 -- reports/no_show_rate.sql {EXCLUSIONS}", COUNT, PR_LOOKUP,
+              f"git diff abc1234 -- reports/no_show_rate.sql {EXCLUSIONS}", COUNT, COUNT_AND_EXCLUDE, PR_LOOKUP,
               "find .datastack/metrics -maxdepth 1 -type f -name '*.md' -size -65537c 2>/dev/null | sort | head -50"]
     for command in passes:
         r = hook(world, "reads", payload(world, "PreToolUse", "Bash", {"command": command}))
@@ -170,8 +185,8 @@ def test_every_command_the_skill_gives_passes_the_hook_and_asks_nothing(world, c
 
 def test_the_file_of_the_verdict_is_out_of_the_persons_git_and_its_write_asks(cases, tmp_path):
     """2026-12-22: the verdict goes to one fixed file under `.datastack/local/`. With the `.gitignore` the connection
-    writes, git does not see it; and the write is one the host asks about (the rule of the local registry). What this
-    does not show: a project whose `.datastack/.gitignore` was removed after the connection (nothing checks it again)."""
+    writes, git does not see it; and the write is one the host asks about (the rule of the local registry). Without
+    that `.gitignore` git sees the file: the control here, and what the line in `info/exclude` is for (the next test)."""
     import subprocess
     git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], capture_output=True, text=True)   # noqa: E731
     assert git("init", "-q").returncode == 0
@@ -186,6 +201,75 @@ def test_the_file_of_the_verdict_is_out_of_the_persons_git_and_its_write_asks(ca
     assert "Edit(.datastack/local/**)" in frag["ask"] and VERDICT_FILE.startswith(".datastack/local/")
     assert not [r for r in frag["allow"] if ".datastack/local" in r and r.startswith(("Edit", "Write"))], "no allow makes that write silent"
     assert not [r for r in frag["deny"] if ".datastack" in r and r.startswith(("Edit", "Write"))], "and no deny refuses it"
+
+
+def _sh(shell, command, cwd):
+    import subprocess
+    env = {"PATH": __import__("os").environ["PATH"], "HOME": str(cwd), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    return subprocess.run([shell, "-c", command], cwd=cwd, capture_output=True, text=True, env=env)
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh", "sh"])
+def test_the_line_in_info_exclude_keeps_the_folder_out_of_git_without_the_gitignore(skill, root, tmp_path, shell):
+    """0.1.1 (HQ, 2026-12-23; the mechanism of GStack's `review/greptile-triage.md`, which finds the file with
+    `git rev-parse --git-path info/exclude` and appends only a line that is not there). What dataStack changes: the line
+    is `**/.datastack/local/`, not one anchored at the root, because the anchored one does not cover a project in a
+    folder below the repository root (the control below); and `printf` with a newline in front, because a file whose
+    last line has no newline would glue the line to it. Run for real, in each shell a host may use."""
+    import shutil
+    if not shutil.which(shell):
+        pytest.skip(f"no {shell} on this machine")
+    chain = f"{EXCLUDE}; true"
+    assert chain in skill and f"{EXCLUDE}; mkdir -p .datastack/local/proposed-host && cp " in (root / "src" / "references" / "connect.md").read_text(encoding="utf-8")
+    git = lambda cwd, *a: _sh(shell, "git " + " ".join(a), cwd)   # noqa: E731
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    assert git(repo, "init", "-q").returncode == 0
+    exclude = repo / ".git" / "info" / "exclude"
+    exclude.parent.mkdir(exist_ok=True)
+    exclude.write_text("# a comment\n*.swp", encoding="utf-8")                      # the last line has no newline
+    for _ in range(2):                                                                # twice: one line
+        r = _sh(shell, chain, repo)
+        assert (r.returncode, r.stdout, r.stderr) == (0, "", "")
+    assert exclude.read_text(encoding="utf-8") == f"# a comment\n*.swp\n{EXCLUDE_LINE}\n"
+    for folder in (repo, repo / "app"):                                               # the root, and a project one folder down
+        (folder / ".datastack" / "local").mkdir(parents=True)
+        (folder / VERDICT_FILE).write_text("the verdict\n", encoding="utf-8")
+    assert git(repo, "status", "--short", "--untracked-files=all").stdout == "", "no .datastack/.gitignore anywhere, and git sees nothing"
+    exclude.write_text("/.datastack/local/\n", encoding="utf-8")
+    assert git(repo, "status", "--short", "--untracked-files=all").stdout.split() == ["??", "app/" + VERDICT_FILE], "the control: the anchored line misses the folder below the root"
+    # from a folder below the root the same chain finds the same file
+    exclude.write_text("", encoding="utf-8")
+    assert _sh(shell, chain, repo / "app").returncode == 0 and exclude.read_text(encoding="utf-8") == f"\n{EXCLUDE_LINE}\n"
+    # a linked worktree shares the file of the main repository
+    assert git(repo, "commit", "-q", "--allow-empty", "-m", "c0").returncode == 0 and git(repo, "worktree", "add", "-q", "../tree", "-b", "other").returncode == 0
+    exclude.write_text("", encoding="utf-8")
+    tree = tmp_path / "tree"
+    assert (_sh(shell, chain, tree).returncode, exclude.read_text(encoding="utf-8")) == (0, f"\n{EXCLUDE_LINE}\n")
+    (tree / ".datastack" / "local").mkdir(parents=True)
+    (tree / VERDICT_FILE).write_text("the verdict\n", encoding="utf-8")
+    assert git(tree, "status", "--short", "--untracked-files=all").stdout == ""
+    # not a repository: nothing printed, nothing written, and the command still succeeds
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    r = _sh(shell, chain, plain)
+    assert (r.returncode, r.stdout, r.stderr, list(plain.iterdir())) == (0, "", "", [])
+    # with the count in front (step 1 of publishing) the count is all that is printed, also when it is 0
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.local.json").write_text('{"permissions": {"ask": ["Bash(*gh pr-artifact *)"]}}\n', encoding="utf-8")
+    r = _sh(shell, COUNT_AND_EXCLUDE, repo)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "1\n", "")
+    (repo / ".claude" / "settings.local.json").write_text("{}\n", encoding="utf-8")
+    r = _sh(shell, COUNT_AND_EXCLUDE, repo)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "0\n", "")
+    # declared, not fixed: a repository with no `info` folder (an empty git template) gets no line, and the shell says so on stderr
+    bare = tmp_path / "noinfo"
+    bare.mkdir()
+    assert git(bare, "init", "-q").returncode == 0
+    shutil.rmtree(bare / ".git" / "info")
+    r = _sh(shell, chain, bare)
+    assert r.returncode == 0 and r.stdout == "" and not (bare / ".git" / "info").exists()
 
 
 # -- the rules, and the Edit that writes them ---------------------------------------------------------------------------

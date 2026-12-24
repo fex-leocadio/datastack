@@ -35,13 +35,13 @@ The attack suite needs a copy of Claude Code 2.1.337 at `~/.datastack/e2e/host/2
 
 - **The skills are generated.** Edit `skills/<name>/SKILL.md.tmpl` or the shared text under `src/`, run `python tools/gen.py`, and commit the template and the output together.
 - **A red test:** find the cause. Do not weaken the test.
-- **The frozen text does not change.** `tests/t0/test_prereg_freeze.py` holds the two frozen sections of [the preregistration](docs/eval/prereg-fatia1.md) and the scorer by their SHA-256. A new measurement is a new section.
+- **The frozen text does not change.** `tests/t0/test_prereg_freeze.py` holds the frozen sections of [the preregistration](docs/eval/prereg-fatia1.md) and their scorers by their SHA-256. A new measurement is a new section.
 
 ## Versions
 
 SemVer: MAJOR.MINOR.PATCH. While the version starts with `0.`, anything can change with no compatibility promise.
 
-- **`0.0.X`, a fix:** fixes or clarifies without a new capability (a bug, text, docs, a more precise lock).
+- **`0.0.X` and `0.X.Y` with Y above zero, a fix:** fixes or clarifies without a new capability (a bug, text, docs, a more precise lock).
 - **`0.X.0`, a new capability:** the person can do something they could not before (a new database or a new skill).
 - **`1.0.0`, the stability commitment:** the commands and the format of the connection record stable, and the "not worse" check passing.
 - **After 1.0:** a change that breaks someone who already uses it (a renamed command, the format of the record) is `2.0.0`.

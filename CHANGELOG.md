@@ -2,6 +2,29 @@
 
 One entry per version: what changed and what was measured. The version rule is in [CONTRIBUTING.md](CONTRIBUTING.md#versions).
 
+## 0.1.1 (2026-12-24)
+
+Finishing only: no new capability. One more place keeps the connection's files out of Git, the troubleshooting page covers `/ds-review-change`, and the README's reading of the check is one clause shorter.
+
+**What changed**
+
+- **`.datastack/local/` stays out of Git without the `.gitignore`.** Until now only `.datastack/.gitignore` kept the record of the connection and a saved verdict out of Git; with that file deleted, `git status` listed them. The connection now also keeps one line, `**/.datastack/local/`, in the repository's own `.git/info/exclude`, added only when it is not there, and `/ds-review-change` checks it again before it writes a verdict to a file. It is one command joined to one each step already ran. Outside a Git repository it does nothing; in a linked worktree the line goes to the main repository's file; a project in a subfolder is covered. "Undo" leaves the line. A project connected before this release gets it the next time it asks to publish a verdict or the connection copies its rules again. In a repository without Git's `info` folder the line is not added and one error line shows. [README](README.md#security), [docs/privacy.md](docs/privacy.md#what-datastack-writes-on-your-machine).
+- **`/ds-review-change`**, five short cuts to make room for that command, each a phrase the skill says elsewhere; no rule left. The skill file is 19,990 characters, inside the 20,000 it has to fit.
+- **[docs/troubleshooting.md](docs/troubleshooting.md#reviewing-a-change)** has a section for `/ds-review-change`: the line "I could not tell what this change does to...", the line about the missing rule before a publication, and what to do when the publish command fails (the GitHub CLI, its extension `gh-pr-artifact`, the preview on the account). The skill has no stop code of its own, and the page says so.
+- **README, "Measured":** the reading of the check a skill has to pass is now "not worse than Claude Code alone"; the words "no gain shown yet" left the README and stay in the [summary of the measurements](docs/eval/prereg-fatia1.md#summary-of-the-measurements), which the README links. No claim of gain was added, and the test of the README still refuses the same words.
+- **The page of the measurements** has a title that covers the whole page, without a version number. No frozen section and no hash changed.
+- **The first screen of a connection was left as it is.** When the project already has a `.claude/settings.local.json`, Claude Code shows the whole change, about 76 rows, 60 of them rules. Two other ways of writing the rules were checked and neither kept: one does not get under ten rows, and the other gets there by taking the rules out of what Claude Code shows the person and gives the classifier of `auto` mode. The count and the reasons are in the [result](docs/eval/prereg-fatia1.md#the-first-screen-of-a-connection-result-2026-12-24).
+- **The version rule** in [CONTRIBUTING.md](CONTRIBUTING.md#versions) and the README now names a fix on top of a `0.X.0`: `0.0.X` and `0.X.Y` with Y above zero fix or clarify; `0.X.0` adds a capability. The rule did not change; the text did not say it.
+- `/ds-investigate`: its skill file is byte for byte the one of the release before. Only the connection steps every skill carries changed.
+
+**What was measured**
+
+- [The first screen of a connection](docs/eval/prereg-fatia1.md#the-first-screen-of-a-connection-result-2026-12-24), what is counted written before the sessions, no bar and no comparison with Claude Code alone: nine sessions from a clean clone, with the real model in `auto` mode, three on the release before and six on this one (three of the six before one sentence of the connection steps changed). Rows of the block that writes the rules: 15 with no settings file and 76 or 77 with one, on both products (the one row is a line of Claude Code about its own reads). Requests in a connection: 2 before and 2 after, in nine of nine. The classifier of `auto` mode blocked no call. With `.datastack/.gitignore` deleted, Git ignored the verdict's file in none of three sessions before and in six of six after. One session of each three went on to ask for the verdict on a pull request: the command was given, the file was there and nothing was published.
+- The cost of the new line where a person is asked (`default` and `acceptEdits` modes), against the pinned Claude Code binary with a fake API (`tests/attacks/test_exclude_line.py`): none at the connection, where the command it joins already asked; **one more request each time you ask to publish a verdict,** because the count it joins there ran without one. It is a known cost of this release.
+- **The "not worse" check was not run again.** The sessions it scores start already connected: the connection steps that changed run before them, in a step of the harness that is not scored, and the skill file of `/ds-investigate` did not change by one byte.
+- An independent read of the README, the troubleshooting page and the privacy page with two questions (a false sentence; a number that differs between two places) found five places that the new line had made false or incomplete; they were fixed before this release.
+- Small, and one of a kind: one model (Claude Opus 5.5), Claude Code 2.1.337, a terminal of 120 columns, one private test repository on the fictional database, requests in Portuguese.
+
 ## 0.1.0 (2026-12-23)
 
 A third skill: `/ds-review-change`, which reads a change to a query file before the merge. With it, an ask before anything is published on a pull request, and four edits to `/ds-investigate` from what the measurement of 2026-12-18 found.

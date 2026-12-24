@@ -1368,6 +1368,25 @@ def test_finding_1_the_copy_comes_before_the_edit_only_in_a_fresh_project(sectio
     assert "with no registry a copy found at that path decides nothing: a run that stopped before its registry was written left it, and no entry counts as dataStack's" in s5
 
 
+def test_the_copy_command_also_keeps_the_line_in_gits_info_exclude(section, cases):
+    """0.1.1 (HQ, 2026-12-23): `.datastack/.gitignore` was the only thing that kept the registry and a saved verdict out
+    of the person's git, and nothing checked it again. The command of the copy now starts with the chain that adds
+    `**/.datastack/local/` to the repository's `info/exclude` when it is not there (GStack `review/greptile-triage.md`:
+    `git rev-parse --git-path info/exclude`, a line appended only when missing). It rides on the copy because that
+    command already asks in the modes that ask; the chain comes first, so what the command returns is the copy's. The
+    chain itself runs, in three shells, in tests/t0/test_ds_review_change.py."""
+    from tests.t0.test_ds_review_change import EXCLUDE
+    s6 = _step(section, 6)
+    assert s6.count(f"`{EXCLUDE}; {CP}`") == 1 and s6.count(EXCLUDE) == 1
+    assert gates.decide_bash(cases, f"{EXCLUDE}; {CP}") == "none", "no rule of the fragment asks on it or denies it"
+    for needle in ("What comes before `mkdir` is not the copy", "it does nothing outside a git repository, prints nothing unless git's `info` folder is missing (then one error line, and no line added), and what the command returns is still what the copy returned",
+                   "Only when the classifier of auto mode blocks this command: send it once more from `mkdir` on.",
+                   "the copy of the fragment (below; its command also keeps one line in git's own `info/exclude`)"):
+        assert needle in s6, needle
+    safety = section.split("## Safety lines")[1]
+    assert "One thing is outside `added`: the line `**/.datastack/local/` in the repository's `info/exclude` (Step 6), which only tells git to ignore that folder and which Undo leaves." in safety
+
+
 def test_a_copy_without_a_registry_never_decides_ownership(cases):
     """Verifier P3-2, as the reference reads it: the copy is evidence only together with a registry. A fresh-project
     run whose Edit was refused leaves a copy; the next run has no registry, so nothing of it counts as dataStack's and

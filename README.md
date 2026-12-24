@@ -103,7 +103,7 @@ Claude: 15,406 appointments were completed in September 2026 (1–30 September, 
 
 ## Measured
 
-The skills were run on a fictional database, with the rules fixed before the sessions, and some of the runs compare a skill with Claude Code alone. The table, every count, the losses and every caveat are on one page: [summary of the measurements](docs/eval/prereg-fatia1.md#summary-of-the-measurements). The reading of the check a skill has to pass, said once: not worse than Claude Code alone, no gain shown yet.
+The skills were run on a fictional database, with the rules fixed before the sessions, and some of the runs compare a skill with Claude Code alone. The table, every count, the losses and every caveat are on one page: [summary of the measurements](docs/eval/prereg-fatia1.md#summary-of-the-measurements). The reading of the check a skill has to pass: not worse than Claude Code alone.
 
 What that means when you use it:
 
@@ -168,7 +168,7 @@ The skill text still describes a route for local files through DuckDB: it is not
 **`/ds-review-change <what changed>`** for what a change to a query does to the numbers, before the merge.
 
 - **Reads:** the changed file as it was (`git show`) and as it is, and what else of the project the review needs; your data, one read statement per call; the definitions your project saved
-- **Writes:** what `/ds-connect` writes, on first use; the verdict in `.datastack/local/review.md`, which `/ds-connect` keeps out of Git, only when you ask to publish it; Claude Code asks you before that write
+- **Writes:** what `/ds-connect` writes, on first use; the verdict in `.datastack/local/review.md`, which `/ds-connect` keeps out of Git, only when you ask to publish it (and the line in `.git/info/exclude`, when it is missing); Claude Code asks you before that write
 - **Told never to:** edit the project, write to the database, run `dbt`, publish on a pull request: it gives you the command to run
 
 To put the verdict on the pull request you need the GitHub CLI (`gh`), its extension [`gh-pr-artifact`](https://github.com/github/gh-pr-artifact) (`gh extension install github/gh-pr-artifact`) and GitHub's pull request artifacts preview turned on for your account. Ask the skill for the verdict on the pull request: it finds the pull request of your branch, writes the file and gives you one command, and you run it.
@@ -176,7 +176,7 @@ To put the verdict on the pull request you need the GitHub CLI (`gh`), its exten
 **`/ds-connect`** for the connection: connect, switch databases, see the rules, stop the per-query approval, or undo.
 
 - **Reads:** names only: tools, variables in `.env.example`, data files, rules; `.claude/settings.local.json`, once a count of its secret-looking lines is 0; the database catalog ([full list](docs/privacy.md#what-goes-to-your-model-provider))
-- **Writes:** the rules in `.claude/settings.local.json`; the connection record and two small files under `.datastack/`
+- **Writes:** the rules in `.claude/settings.local.json`; the connection record and two small files under `.datastack/`; one line in `.git/info/exclude`
 - **Told never to:** read `.env` or `.mcp.json`, store a secret, change a database privilege
 
 **`/datastack`** for help with your data when you do not know which skill.
@@ -198,7 +198,7 @@ To put the verdict on the pull request you need the GitHub CLI (`gh`), its exten
 
 A whole data team for anyone, on any data stack, plugged into the agent they already use: the same method for the person who has never written SQL and for the specialist. A skill enters only when it does not make the agent alone worse and brings something the agent lacks ([what gets in](CONTRIBUTING.md#what-gets-in)).
 
-How releases move: `0.0.X` fixes or clarifies; `0.X.0` adds a capability, a new database or a new skill; `1.0.0` is the stability commitment ([versions](CONTRIBUTING.md#versions)). Every version gets a [changelog](CHANGELOG.md) entry with what changed and what was measured.
+How releases move: `0.0.X` and `0.X.Y` (Y above zero) fix or clarify; `0.X.0` adds a capability, a new database or a new skill; `1.0.0` is the stability commitment ([versions](CONTRIBUTING.md#versions)). Every version gets a [changelog](CHANGELOG.md) entry with what changed and what was measured.
 
 ## Use it if / Skip it if
 
@@ -266,7 +266,8 @@ By `/ds-connect`, in your project:
 
 - the rules in `.claude/settings.local.json`; it removes `allow` rules of yours that name `psql`;
 - under `.datastack/`: a `.gitignore`, a record of the connection (names and the check's result; the skill is told to write no secret there) and a copy of the rules it proposed;
-- "Undo" takes dataStack's rules out of that file and deletes the connection record. It does not put back the `allow` rules it removed, and in our checks one extra `ask` rule stayed behind in 2 of 13 sequences.
+- in the repository's own `.git/info/exclude`: one line that keeps `.datastack/local/` out of Git if that `.gitignore` is ever removed;
+- "Undo" takes dataStack's rules out of `.claude/settings.local.json` and deletes the connection record; the line in `.git/info/exclude` stays. It does not put back the `allow` rules it removed, and in our checks one extra `ask` rule stayed behind in 2 of 13 sequences.
 
 The full list and how to remove everything: [docs/privacy.md](docs/privacy.md#what-datastack-writes-on-your-machine).
 
@@ -297,7 +298,7 @@ Needs Git, Bash, `awk`, and Python 3 or Node.js, plus a Postgres database your a
 <details>
 <summary>Claude Code (full)</summary>
 
-[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 2.1.268 or later; this version was run on 2.1.337, macOS, by our test robot, and in one session by hand on 2.1.354.
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 2.1.268 or later; this version was run on 2.1.337, macOS, by our test robot, and the release before it in one session by hand on 2.1.354.
 
 ```bash
 git clone --single-branch --branch stable --depth 1 https://github.com/fex-leocadio/datastack.git ~/.claude/skills/datastack && ~/.claude/skills/datastack/setup

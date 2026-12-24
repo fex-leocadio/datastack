@@ -491,6 +491,8 @@ def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, t
         s.stop()
         screen, n_screen = counters.TOKEN.subn("<redacted-token>", strip_ansi(s.raw))
         (run.artifacts / "screen.txt").write_text(screen)
+        # the bytes the terminal received, tokens redacted, for a reader that draws them as a terminal does (2026-12-24)
+        (run.artifacts / "screen.raw").write_bytes(counters.TOKEN.sub("<redacted-token>", s.raw.decode("utf-8", "replace")).encode("utf-8"))
         path = s.transcript()
         saved = None
         summary = None

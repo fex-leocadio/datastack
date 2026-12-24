@@ -12,8 +12,11 @@ What is NOT checked: the prose. The demo, the caveats, the dates and the model o
 seals, the sentence of what does not exist, the cells that say what a skill reads or writes or what was run, the
 security table, what each row of the hook table says the mode does, and the FAQ are read by a person and by an
 independent check before each release; no test here would fail if one of those sentences stopped being true. The
-check for a claim of gain is a list of words, not a reading. Since the tone pass of 2026-12-10 (HQ) two rules of form
-are pinned too: the top carries no limit, and the reading "no gain shown" is said once.
+check for a claim of gain is a list of words, not a reading. Since the tone pass of 2026-12-10 (HQ) one rule of form
+is pinned too: the top carries no limit. From 2026-12-10 to 0.1.0 the page also said the reading "no gain shown" once;
+since 0.1.1 (HQ, 2026-12-23) the README gives the reading as "not worse than Claude Code alone" and nothing more, and
+the words "no gain shown" stay where the counts are, in the summary of the result page. No promise of gain took their
+place: the list of words below did not change.
 
 Since 2026-12-22 (HQ, with the release that added /ds-review-change) the page opens with the review of a change, on
 demo data, and the table of the comparison with Claude Code alone, its readings and its caveats live in the result
@@ -249,7 +252,10 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert "The second time the counts were 6 of 9 and 5 of 9: one session, which this check cannot tell from no difference." in measured
     assert set(re.findall(r"\b(\d+) of 9\b", measured)) == {"5", "6"} and len(re.findall(r"\b6 of 9\b", measured)) == 2, "the two results of the check, and the second said twice"
     assert not re.search(r"\bof 9\b", readme)
-    assert len(re.findall(r"no gain shown", readme, re.I)) == 1 and "not worse than Claude Code alone, no gain shown yet" in short, "the reading is said once (HQ, 2026-12-10)"
+    # HQ, 2026-12-23 (0.1.1): the README says the reading without "no gain shown"; the result page keeps saying it
+    assert "The reading of the check a skill has to pass: not worse than Claude Code alone." in short and not re.search(r"no gain shown", readme, re.I)
+    assert "**Not worse, no gain shown yet.**" in measured, "the summary of the result page still says that no gain was shown"
+    assert not re.search(r"\bgain\b", short, re.I), "the section of the README says nothing about a gain, shown or not"
     # No percentage for a count of sessions: the counts are small and are given as counts. The only percentages of the
     # page are data, not measurements: the two values of the rate in the scene of the top, which are the ones of the
     # session the result page describes.

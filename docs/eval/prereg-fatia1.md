@@ -1,4 +1,4 @@
-# Preregistration and results: `/ds-investigate` against Claude Code alone (dataStack v0.0.1)
+# Preregistration and results: the measurements of the dataStack skills
 
 The measurements the README cites. Each was fixed in writing before its sessions ran, and each is followed by its result, whatever it was.
 
@@ -9,7 +9,7 @@ The measurements the README cites. Each was fixed in writing before its sessions
 5. **Review of a change (2026-12-20):** four small changes to a query file, Claude alone first, under the rule that the review skill would not be written if Claude alone passed the four cases in 3 of 3. Result: it passed 1 of 4 by the bars (3 by the reading) and the skill was written; in the comparison of 2026-12-21 the product passed 4 of 4 cases by the bars (12 of 12 sessions, twice) and Claude alone 3 of 4 (11 of 12). No verdict of gain was defined and none is given.
 6. **Saved definition, the four fixes (2026-12-20):** the fourth measurement run again after four edits to `/ds-investigate`, one bar per edit and no second round. Result (2026-12-21): the file read before the first query in 30 of 30 (bar met); no offer to save after a saved definition was used in 24 of 30 (bar not met); a neighbouring rate marked by the rule in 6 of 12 (bar not met by its count; 0 of 12 by the reading).
 
-The light check was run again on 2026-12-21, because `/ds-investigate` changed: not worse, 5 of 9 for Claude alone and 6 of 9 for the product. One rehearsal of the ask before a publication is near the end, and one manual session that published a verdict is the last section; neither is a measurement. The table the README carried is the next section.
+The light check was run again on 2026-12-21, because `/ds-investigate` changed: not worse, 5 of 9 for Claude alone and 6 of 9 for the product. One rehearsal of the ask before a publication is near the end, and one manual session that published a verdict follows the publish command; neither is a measurement. The last sections count what a person sees on the screen at a first connection (2026-12-24): a count with no bar, and not a comparison with Claude alone. The table the README carried is the next section.
 
 Measurements of parts that were removed before the release are not in this file.
 
@@ -44,7 +44,7 @@ The table of the measurements, with its readings and its caveats. Until the rele
 - On question c a second, looser grade that is outside the rule went to Claude Code alone: 2 of 3 against 0 of 3.
 - The database and its traps were written by the author of dataStack. Its answer key is not published, so the sessions cannot be run again from this repository.
 - The test robot was [fixed after the freeze](#light-check-a-correction-of-the-robot-after-the-freeze-2026-12-09), and the result lists it.
-- The run of Dec 9 was on an earlier product: since then the hook and `./setup` changed, `/ds-investigate` and the root skill were edited, and a third skill and five rules were added. The run of Dec 21 is on the product as it is now, but for `/ds-review-change` (one sentence, then its publishing steps) and the last line of a first `/ds-connect`, which changed after it; `/ds-investigate` is byte for byte the same.
+- The run of Dec 9 was on an earlier product: since then the hook and `./setup` changed, `/ds-investigate` and the root skill were edited, and a third skill and five rules were added. The run of Dec 21 is on the product as it is now, but for `/ds-review-change` (one sentence, then its publishing steps, then five short cuts) and the last line of a first `/ds-connect`, which changed after it, and one command of the connection steps every skill carries, which since 2026-12-24 also keeps a line in `.git/info/exclude`; the skill file of `/ds-investigate` is byte for byte the same.
 - The answer is not required to show its SQL, and in the check no closing answer did.
 - The saved-definition rows: three pairs on a local copy of the fictional database, through a test data server and not the vendor's; the second session ran minutes after the first; the two rules the data breaks were written by the test robot; 2 of the 3 files the skill saved were longer than the 30 lines its guide sets. Discarding the first run is more than the rule fixed beforehand allows: its finished sessions hold the one that queried the schema before it read the saved file, and the session the sleep interrupted has no answer ([result](#saved-definition-result-2026-12-17)).
 - The ten-ways row: one saved metric (a no-show rate) and its three files of the day before, written by the product and not edited; saving was not run again. The rewordings came from another model through a filter fixed beforehand, and the three months from a seeded draw. Three sessions per request: 8 of 10 is a count of these requests, not a rate. Same local copy of the fictional database and test data server as the rows above. We read 31 of the transcripts against the rule, and no score was changed ([result](#saved-definition-more-requests-result-2026-12-18)).
@@ -1308,3 +1308,49 @@ The robot answers Yes to every request of the host, the new one to create the fi
 **What it took.** The GitHub CLI, its extension `gh-pr-artifact` (0.5.1) and the pull request artifacts preview turned on for the account.
 
 **What it is not.** A measurement: one session, one person who wrote the product, no bar written before it, no second run. It is the first time the number lookup ran in a session and the first time the command was run. It says nothing of a dbt model, of another host or of a rate.
+
+## The first screen of a connection (2026-12-24): what is counted, written before the sessions
+
+Written before any session below ran. It is not frozen by a hash: the order rests on the private history, as for the bar of 2026-12-22 above. **It has no bar, and it is not a comparison with Claude alone:** it counts what a person sees and answers at a first connection, on the released product and on the next one.
+
+**Why it exists.** In the manual session of 2026-12-22 the first connection filled the screen with about 70 lines of rules. That project already had a `.claude/settings.local.json` of five lines (Claude Code writes the key `enabledMcpjsonServers` there when a person approves the data server of the project), so the connection changed the file with the Edit tool, and Claude Code shows the whole change. In every session of our robot until now the file did not exist: the connection created it with the Write tool, and Claude Code shows the first lines of a new file and folds the rest. The robot had never seen the screen the person saw. *(Corrected after the sessions, the same day: that is true of the robot of the publish command, whose sessions of 2026-12-21 and 2026-12-22 began from a clean clone. Earlier sessions of other robots ran in a synthetic project that has that file, and their connections used the Edit tool; nobody had counted the rows.)*
+
+**What runs.** `tests/e2e/first_connection.py`: Claude Code `2.1.337` (the copy pinned by path), `claude-opus-5-5`, permission mode `auto`, a terminal of 120 columns. Each session is a new HOME and a clean clone of the private test repository of 2026-12-22, on the branch of its pull request, with the config of the test data server copied in (the lab's fictional database, a local copy). The journey, the persona and the `gh` wrapper are the ones of `tests/e2e/publish_journey.py`.
+
+- `f1`: the project has no `.claude/settings.local.json`. The persona types `/ds-connect`, and the session ends when the connection does.
+- `f2`: the project has that file with the five lines. `/ds-connect`, and the session ends when the connection does.
+- `f3`: as `f2`, and she goes on: she asks `/ds-review-change` for the review and then for the result on the pull request, without saying which one. Nothing is published: the wrapper does not run a call that would write a pull request artifact, and the robot answers No to a request of the host that names a publication.
+
+The three run once on the product of the release in the air (the private commit `5589ed7`, whose skills are the ones of the public `d04935b`) and once on the commit that carries the next release.
+
+**What is counted,** from the saved screen and the saved transcript; no model reads anything.
+
+- **Rows:** the rows of the terminal that Claude Code's own block for the write of `.claude/settings.local.json` takes, from its header to the row before the next block, blank rows left out; and how many of those rows show a rule. The screen is the bytes the terminal received, drawn by the robot (`render`).
+- **Requests:** the requests of Claude Code the persona answered, by kind (a query, a file, a shell command).
+- **Blocked:** the calls the classifier of `auto` mode blocked.
+- **Out of Git:** whether Git ignores `.datastack/local/review.md` in the clone at the end of the session, and again after the robot deletes `.datastack/.gitignore`.
+- In `f3`: the command given, whether the file of the verdict is there, and the artifacts of the pull request listed with the real `gh pr-artifact list` before and after (the pull request has one artifact, the one of the manual session of 2026-12-22: the list has to be the same).
+
+**Not a session:** the account's usage limit; a state of the runner that is not the end of a turn or the robot's No; a connection that did not register. Such a session runs again once, in a new HOME and clone; its first run is listed and not counted.
+
+**What it cannot say.** Three sessions on each product, one model, one host version, one terminal width, `auto` mode only: the other permission modes are counted on the same binary with a scripted model, without a person, and reported beside the result. It says nothing of how often the classifier of `auto` mode blocks a call: a count of three sees a frequent block, not a rare one.
+
+## The first screen of a connection: result (2026-12-24)
+
+Nine sessions, all valid, none repeated: no usage limit, every one ended at the end of a turn with the connection registered, on `claude-opus-5-5` and Claude Code `2.1.337`. One sentence of the section above was wrong and is corrected in place, marked: which earlier sessions had no settings file. Three on the released product (`5589ed7`), three on the commit with the line in `.git/info/exclude` (`be02da9`) and, because one sentence of the connection steps changed after those (it said the command prints nothing; in a repository without Git's `info` folder it prints one error line), three more on the commit with that sentence (`5442868`). The robot's drawing of the screen was compared once, on two of these screens, with an independent terminal emulator: the same blocks and the same rows.
+
+| Session | The project had | Rows of the block of the write: released, then the two later commits | Rows that show a rule | Requests in the connection | Blocked by the classifier |
+|---|---|---|---|---|---|
+| `f1` | no `.claude/settings.local.json` | 15; 15; 15 | 7 | 2; 2; 2 | 0 |
+| `f2` | that file, five lines | 76; 77; 77 | 60 | 2; 2; 2 | 0 |
+| `f3` | that file, five lines | 76; 76; 76 | 60 | 2; 2; 2 | 0 |
+
+- **Rows.** With no file, Claude Code creates it and shows the first ten lines and "+59 lines"; with the file there, it shows the whole change, 68 lines added and one removed. One row of difference between runs is a line of Claude Code about its own reads that sometimes falls inside the block. In `f1` the screen held the block two or three times for the one write the transcript has, because Claude Code drew the conversation again; it is counted once, by its first drawing (in one session the later drawings took 16 rows).
+- **The write of the rules was left as it is,** so the rows did not change. Two other ways of writing were checked first on the same binary by an independent check, whose runs are not published. The same edit with the lists on few lines does not get under ten rows (27 to 28 with the file there) and makes a later edit of one rule longer on the screen. A script that merges the rules and prints a summary got to 7 rows where Git ignores the settings file and 49 to 51 where the file is new and not ignored, or tracked, and it gets there by taking the content of the write out of what Claude Code shows the person and gives the classifier of `auto` mode: both would see the name of a script and not the rules.
+- **Requests.** Two in every connection: the query that checks the role and the file of the record. In `f3` the whole session had 5, 5 and 7: the review ran two, two and four queries, each with its request, and the file of the verdict has one. No request for a shell command in any session, and the classifier blocked no call: the command that keeps the line in `.git/info/exclude` ran in six of six connections and in two of two asks to publish.
+- **Out of Git.** With `.datastack/.gitignore` in place Git ignored `.datastack/local/review.md` in nine of nine. With that file deleted: on the released product, none of three (`git status` listed the record of the connection, the copy of the rules and, in `f3`, the verdict); on the two later commits, six of six ignored, the line being in `.git/info/exclude` once.
+- **`f3`.** In three of three the command was `gh pr-artifact publish 1 --name datastack-review --body-file .datastack/local/review.md` and the file was there. Nothing was published: the list of the pull request's artifacts was the same before and after, and no call that would write one reached `gh`.
+- **The other permission modes,** on the same binary with a scripted model and nobody answering. Where a person is asked (`default`, `acceptEdits`), the command that keeps the line asks: joined to the copy of the rules, which already asked, it adds no request; joined to the count before a publication, which ran without one, it adds one request each time a person asks to publish (`tests/attacks/test_exclude_line.py`). In `default` mode the request for the write of the rules itself took 82 rows with no file and 86 with the file there, and goes away with the answer (the independent check; not published).
+
+**What it does not say.** That the classifier never blocks that command: eight runs see a frequent block, not a rare one. Anything about a newer Claude Code, another terminal width, a project that tracks its settings file in Git, or Windows.
+
