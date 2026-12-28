@@ -131,6 +131,14 @@ groups:
       en: "Done. Queries run only on a local copy of the file, and I don't open password files. To see the rules or undo: `/ds-connect`."
       pt: "Pronto. As consultas rodam só numa cópia local do arquivo, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
       es: "Listo. Las consultas corren solo en una copia local del archivo, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_dbx_cli:   # 0.2.0 (founder, 2026-12-27): the end of a Databricks connection names the warehouse and says it starts by itself
+      en: "Done. Queries run on the SQL warehouse <warehouse>, which starts by itself when it is stopped. I'll ask for your approval before every query, and I don't open password files. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto. As consultas rodam no SQL warehouse <warehouse>, que liga sozinho quando está parado. Vou pedir sua licença antes de toda consulta, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Las consultas corren en el SQL warehouse <warehouse>, que arranca solo cuando está detenido. Te voy a pedir aprobación antes de cada consulta, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
+    end.done_dbx_mcp:   # the server picks the warehouse and does not say which (measured): the line says so
+      en: "Done. Queries run on the SQL warehouse that the server <server> picks, which starts by itself when it is stopped. I'll ask for your approval before every query, and I don't open password files. To see the rules or undo: `/ds-connect`."
+      pt: "Pronto. As consultas rodam no SQL warehouse que o servidor <server> escolhe, que liga sozinho quando está parado. Vou pedir sua licença antes de toda consulta, e não abro arquivos de senha. Para ver as regras ou desfazer: `/ds-connect`."
+      es: "Listo. Las consultas corren en el SQL warehouse que elige el servidor <server>, que arranca solo cuando está detenido. Te voy a pedir aprobación antes de cada consulta, y no abro archivos de contraseñas. Para ver las reglas o deshacer: `/ds-connect`."
     end.done_new_server:
       en: "Done: queries to <prefix> now ask for your approval too. To see the rules or undo: `/ds-connect`."
       pt: "Pronto: as consultas a <prefix> agora também pedem sua licença. Para ver as regras ou desfazer: `/ds-connect`."
@@ -143,6 +151,14 @@ groups:
       en: "the role <name> can write; every write stops for your approval"
       pt: "o papel <name> pode escrever; toda escrita para e pede sua licença"
       es: "el rol <name> puede escribir; toda escritura se detiene y pide tu aprobación"
+    warn.dbx_cli_writes:   # the honest label of an ordinary login, and the one sentence that offers the read-only login (never required); a whole sentence, capital letter and period (HQ, 2026-12-28)
+      en: "This login can write, so every query stops for your approval; for a login that can only read, ask `/ds-connect`."
+      pt: "Este login pode escrever, então toda consulta para e pede sua licença; para um login que só lê, peça ao `/ds-connect`."
+      es: "Este login puede escribir, así que toda consulta se detiene y pide tu aprobación; para un login que solo lee, pídelo a `/ds-connect`."
+    warn.dbx_mcp_writes:   # the server's SQL tool writes and it has no read-only tool (measured): there is nothing to offer
+      en: "The server <server> can write, so every call to it stops for your approval."
+      pt: "O servidor <server> pode escrever, então toda chamada a ele para e pede sua licença."
+      es: "El servidor <server> puede escribir, así que toda llamada a él se detiene y pide tu aprobación."
     warn.bypass_rls:
       en: "reads every row, including rows protected by RLS"
       pt: "lê todas as linhas, inclusive as protegidas por RLS"
@@ -185,6 +201,39 @@ groups:
       en: "Stop asking before every query"
       pt: "Parar de pedir licença a cada consulta"
       es: "Dejar de pedir aprobación en cada consulta"
+    menu.read_only_login:   # 0.2.0: only on a Databricks CLI route whose login is not verified read-only
+      en: "Use a login that can only read"
+      pt: "Usar um login que só lê"
+      es: "Usar un login que solo lee"
+    ro.name_taken:
+      en: "A login named <profile> already exists, and a new login with that name would overwrite it. Tell me another name and I'll use it."
+      pt: "Já existe um login chamado <profile>, e um login novo com esse nome passaria por cima dele. Me diga outro nome e eu uso."
+      es: "Ya existe un login llamado <profile>, y un login nuevo con ese nombre lo sobrescribiría. Dime otro nombre y lo uso."
+    # founder, 2026-12-27: the person is told, before the request, that the refusal is the good result. It is a
+    # question and not a sentence because of two real sessions (2026-12-27): in the first the login and the two
+    # requests of the proof went one after the other and the sentence written for the gap between them was never
+    # said; in the second, with both sentences moved to before the login, neither was said. A question is a call
+    # the person answers: nothing is sent before it.
+    ro.confirm:
+      en: "Create the read-only login <profile> now? A browser window opens for you to confirm it. Then I test it with two requests: a query that has to pass, and an attempt to drop a table that does not exist, whose refusal is the good result."
+      pt: "Crio agora o login só de leitura <profile>? Uma janela do navegador abre para você confirmar. Depois eu testo com dois pedidos: uma consulta que tem de passar e uma tentativa de apagar uma tabela que não existe, cuja recusa é o resultado bom."
+      es: "¿Creo ahora el login de solo lectura <profile>? Se abre una ventana del navegador para que lo confirmes. Después lo pruebo con dos pedidos: una consulta que tiene que pasar y un intento de borrar una tabla que no existe, cuyo rechazo es el resultado bueno."
+    ro.go:
+      en: "Create the login"
+      pt: "Criar o login"
+      es: "Crear el login"
+    ro.not_now:
+      en: "Not now"
+      pt: "Agora não"
+      es: "Ahora no"
+    ro.done:
+      en: "Done: this project now uses the login <profile>, and the database refused the write I tried with it. Every query still asks for your approval."
+      pt: "Pronto: este projeto agora usa o login <profile>, e o banco recusou a escrita que tentei com ele. Toda consulta continua pedindo sua licença."
+      es: "Listo: este proyecto ahora usa el login <profile>, y la base de datos rechazó la escritura que intenté con él. Cada consulta sigue pidiendo tu aprobación."
+    ro.kept:
+      en: "The read-only login did not pass the proof (<what>), so this project keeps the login <profile>."
+      pt: "O login só de leitura não passou na prova (<what>), então este projeto continua com o login <profile>."
+      es: "El login de solo lectura no pasó la prueba (<what>), así que este proyecto sigue con el login <profile>."
     undo.done:
       en: "Undone: <n> rules left the settings and the connection record was deleted."
       pt: "Desfeito: <n> regras saíram das configurações e o registro da conexão foi apagado."

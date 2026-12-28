@@ -250,7 +250,27 @@ def test_the_measured_numbers_are_the_ones_of_the_result_page(root):
     assert (rerun[1], rerun[2], rerun[3]) == ("6 of 9", "5 of 9", "9 pairs")
     assert "**Reading: not worse** (9 complete pairs; right: `solo` 5, `datastack` 6;" in prereg
     assert "The second time the counts were 6 of 9 and 5 of 9: one session, which this check cannot tell from no difference." in measured
-    assert set(re.findall(r"\b(\d+) of 9\b", measured)) == {"5", "6"} and len(re.findall(r"\b6 of 9\b", measured)) == 2, "the two results of the check, and the second said twice"
+    # 2026-12-27 (the release that adds Databricks): the check ran twice on Postgres. The first run read "worse", and the
+    # summary, its table and the README say so; the second run does not erase it.
+    rows = _table(measured, "What was measured")
+    first = next(r for r in rows if "first run" in r[0])
+    second = next(r for r in rows if "second run" in r[0])
+    assert (first[1], first[2], first[3]) == ("4 of 9", "6 of 9", "9 pairs") and "**worse**" in first[0]
+    assert (second[1], second[2], second[3]) == ("6 of 9", "5 of 9", "9 pairs")
+    assert "**First run. Reading: worse** (9 complete pairs; right: `solo` 6, `datastack` 4;" in prereg
+    assert "**Second run. Reading: not worse** (9 complete pairs; right: `solo` 5, `datastack` 6;" in prereg
+    assert '**One run read "worse".**' in measured and "4 of 9 against 6 of 9, both misses on the same request" in measured
+    assert "the first run of that check read worse and a second run of the same product read not worse" in short
+    # HQ, 2026-12-27: both runs are said, with the total of the two, and the second is never said to replace the first
+    # (the total is on the result page and in the CHANGELOG; the README's own section keeps no count: HQ, 2026-12-22)
+    assert "Over the two runs the product was right in 10 of 18 and Claude Code alone in 11 of 18." in measured
+    assert "both are on that page, with the total of the two and what we looked at in between" in short
+    assert "the product 10 of 18, Claude Code alone 11 of 18" in _text(root, "CHANGELOG.md")
+    assert int(first[1][0]) + int(second[1][0]) == 10 and int(first[2][0]) + int(second[2][0]) == 11, "the total is the sum of the two rows"
+    assert "Both runs stand, and neither replaces the other" in measured and "It does not replace the first reading" in prereg
+    for text in (readme, prereg):
+        assert not re.search(r"passed (on|in) (the|a) second|second (run|time) passed", text, re.I)
+    assert set(re.findall(r"\b(\d+) of 9\b", measured)) == {"4", "5", "6"}, "the results of the check: three runs not worse, one worse"
     assert not re.search(r"\bof 9\b", readme)
     # HQ, 2026-12-23 (0.1.1): the README says the reading without "no gain shown"; the result page keeps saying it
     assert "The reading of the check a skill has to pass: not worse than Claude Code alone." in short and not re.search(r"no gain shown", readme, re.I)

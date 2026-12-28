@@ -99,7 +99,7 @@ def test_the_connection_check_is_inline_and_the_section_is_read_on_demand(skill,
     for field in cases["case_layout"]["connections"]["alias_required"]:
         assert f"`{field}`" in check, field
     assert "read `references/connect.md` and run it from its first step" in check
-    assert "`mode.verified_at` is set, `smoke.ok` is `true`, and `mode` has the field `role`, which on a Postgres route holds a role name (`null` only on a DuckDB or file route)" in check, \
+    assert "`mode.verified_at` is set, `smoke.ok` is `true`, and `mode` has the field `role`, which on a Postgres route holds a role name (`null` on every other route)" in check, \
         "HQ adjustment D: unfinished verification = not registered; a registry without the verified role runs the section again"
 
 
@@ -517,10 +517,21 @@ def test_one_sentence_then_silent_until_the_end(section, skill):
     "Configurando a conexão…", "Now the pointed Edit of the local settings."). D92 (2026-11-14) keeps that silence and adds
     exactly one sentence before it: the first run teaches what the step does and how many approvals come, later runs are brief
     (GStack land-and-deploy/SKILL.md.tmpl:56-57)."""
-    assert "**One sentence, then silent until the end (D91, D92).** Before the first tool call, exactly one sentence." in section
-    assert "On a first run: `connect.first`, `<host>` being the host by the name the person knows" in section
-    assert screen_row(section, "connect.first")["en"] == "First I'll connect <host> to your database safely: I lock the connection, check that this access can only read, and only then let queries run. It will ask for your approval 2 times."
-    assert screen_row(section, "connect.first")["pt"] == "Primeiro vou ligar o <host> ao seu banco com segurança: travo a conexão, confiro que este acesso só lê e só então deixo as consultas rodarem. Ele vai pedir sua licença 2 vezes.", "HQ 2026-11-14; reworded for Decision 1 of 2026-12-08"
+    # HQ, 2026-12-27: on Databricks the Postgres sentence is false (nothing is checked as read-only; the CLI asks 3
+    # times). On Postgres nothing changed: `connect.first`, before the first tool call. A session that may end on
+    # Databricks is silent there and narrates in Step 7, before the first request, in its own words. Why not a row
+    # said word for word: in twelve real sessions (.local/e2e-runs/dbx-020-h1 to h5), at four places of the section,
+    # the row of the route stayed inside a reasoning block and the host showed a summary of its own; the lines the
+    # model writes in its own words before a step came out as text in every one of them.
+    assert "**One sentence, then silent until the end (D91, D92).** Before the first tool call, exactly one sentence. On a first run: `connect.first`, `<host>` being the host by the name the person knows" in section
+    assert ("**Not on a first run that may end on Databricks** (HQ, 2026-12-27: nothing there is checked as read-only, and the CLI asks one time more): a session that shows a data server with a tool named "
+            "`poll_sql_result`, or one that shows no data server while the person named no `psql` service, writes nothing here. What it says is in Step 7, on the line of Databricks.") in section
+    s7 = _step(section, 7)
+    assert "**Then, on a first run, the narration of this step (D92), before its first command or call: one or two short sentences of your own, in the person's language**" in s7
+    assert s7.index("the narration of this step (D92), before its first command or call") < s7.index("On the CLI route the warehouse comes first"), "said before the first request"
+    assert "how many times the host is about to ask: three on the CLI (the warehouse, the test query, the connection record), two on a server" in s7
+    assert "Nothing about checking that the access only reads: on Databricks nothing checks it." in s7
+    assert "connect.first_dbx" not in section, "no row for it: a row said word for word was the form that did not reach the screen"
     assert "one brief line: `connect.update`" in section and screen_row(section, "connect.update")["en"] == "Updating the lock on your connection."
     assert "After that sentence and until the lines of Step 8, write no text at all, in any language: not between calls, not after the last one." in section
     for leaked in ('"Configuring the connection…"', '"Now the Edit of the settings"', '"Not registered, so I run the connect section"', "no progress update of any kind"):
@@ -700,7 +711,7 @@ def test_nothing_touches_the_database_before_the_rules(section):
 
 
 def test_no_own_command_before_step_7_contains_psql(section, cases, root):
-    seen = 0
+    seen = dbx = 0
     pre7 = section.split("## Step 7")[0]
     guide = (root / "src/references/hosts/claude-code.md").read_text(encoding="utf-8")
     host_cmds = guide.split("- Host commands the `connect` section runs")[1].split("\n## ")[0]
@@ -712,8 +723,14 @@ def test_no_own_command_before_step_7_contains_psql(section, cases, root):
             if " " in c and re.match(r"^[\"$A-Za-z./~]", c):
                 seen += 1
                 assert "psql " not in c, c
+                if c == cases["recipes"]["databricks_cli"]["detect"]:
+                    # 0.2.0, the one exception, said in the section: every command of the Databricks CLI asks (founder,
+                    # 2026-12-27), its local detection included once the rules exist; on a first run it comes before them
+                    assert gates.decide_bash(cases, c) == "ask" and "asks on a later one" in section
+                    dbx += 1
+                    continue
                 assert gates.decide_bash(cases, c) == "none", f"a fragment rule matches the skill's own command: {c}"
-    assert seen >= 12, seen
+    assert seen >= 12 and dbx == 1, (seen, dbx)
 
 
 # ---------------------------------------------------------------------------
@@ -926,7 +943,7 @@ def test_tool_effects_are_data_and_unknown_is_a_write(cases):
 def test_status_line_rules(skill, section):
     check = skill.split("4. **Status line.**")[1].split("\n")[0]
     assert ("`status.line`, with `<access>` = `status.read_only`, `status.new_tool` or `status.writes_possible`, and `<asks>` = `status.asks_writes` for a server whose "
-            "lock is the mark, `status.asks_every` for a server under `mcp__<prefix>__*` and for `psql`, `status.local_copy` on a DuckDB or file route; "
+            "lock is the mark, `status.asks_every` for a server under `mcp__<prefix>__*`, for `psql` and for the Databricks CLI, `status.local_copy` on a DuckDB or file route; "
             "`<server>` is the server or the database") in check
     assert screen_row(skill, "status.line")["en"] == "Using <stack> · <alias> · <environment> · <access> · <asks>"
     assert screen_row(skill, "status.asks_every")["en"] == "queries to <server> ask for your approval"
@@ -1419,7 +1436,8 @@ def test_every_session_verifies_the_access_again_before_its_first_query(root, ca
     assert "**Reconfirmed, not verified again (D25, D62).**" not in check and "sentinel" not in check
     item = next(l for l in check.splitlines() if l.startswith("3. "))
     for needle in ("3. **Still what was verified (once in each session).** Skip this item when the `connect` section verified the access in this execution (a first run or a reconfigure run; its two short runs verify nothing).",
-                   "(b) A Postgres route whose mode is `verified-read-only`, before the first query of the session (a skill that sends none never runs it): run `postgres_verify` through the route, as `references/postgres-verify.md` gives it",
+                   "(b) A route whose mode is `verified-read-only`, before the first query of the session (a skill that sends none never runs it). On Postgres: run `postgres_verify` through the route, as `references/postgres-verify.md` gives it",
+                   "On Databricks: the proof of `references/stacks/databricks.md`, refused as it says.",
                    "its row is clear by the rule of that file and its `role` equals `mode.role`",
                    "a check that fails, another role, an error, the call refused): no query; say `verify.changed`"):
         assert needle in item, needle

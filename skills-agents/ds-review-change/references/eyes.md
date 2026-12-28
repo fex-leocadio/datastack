@@ -1,4 +1,4 @@
-<!-- datastack eyes 09627ee30583 -->
+<!-- datastack eyes e228ec0f2a55 -->
 # The eyes: evidence protocol shared by every dataStack skill
 
 Read this once per session, before the first probe. The id on the first line is the content hash; a skill that finds a read headed by this id in its context does not read it again. The short rules that can never be missing are inline in every skill (the core); this file holds the detail.
@@ -87,6 +87,7 @@ The recipe is the part of the command that gives safety. It is fixed per route, 
 | Postgres, direct | `PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=<n>s' psql service=<registered> -X -q -v ON_ERROR_STOP=1 --csv -c '<statement>'` | `guard` (the same session can undo it; catches accidental writes, not a statement written to escape) | `<n>` fixed by the `connect` section |
 | Postgres, pooler | `psql service=<registered> -X -q -v ON_ERROR_STOP=1 --csv -c "BEGIN READ ONLY; SET LOCAL statement_timeout='<n>s'; SHOW transaction_read_only; <statement>; COMMIT;"` | `guard` | `<n>` inside the recipe text; the mode (`verified-read-only` or not) comes from recipe `postgres_verify` (D62) |
 | MCP tool | the registered server's SQL tool, one statement; on a Postgres server every probe goes as `SET TRANSACTION READ ONLY;` and then the statement, in one call, so `_ro` is `on` here too (D93; `postgres_verify` runs without it; a server that refuses the two statements fails closed, `NEEDS_EVIDENCE`) | `none`; the mode (`verified-read-only` or not) comes from recipe `postgres_verify` run through the tool (D62); the `ask` rule `mcp__<server>__*` on every tool of the server stays in every mode (D65, D68) | read from the tool, else `none` with a smaller gate 2 limit |
+| Databricks, CLI | `databricks experimental aitools tools query --profile <registered> --warehouse <registered> --output csv <<'DS_SQL'`, one statement on the next lines, then `DS_SQL` (`references/stacks/databricks.md`) | `none`; the mode is `unverified` unless the login passed the read-only proof of that guide; the `ask` rule on every command of the CLI stays in every mode. An MCP server on Databricks never gets the Postgres prefix | `none` |
 | File (CSV, Parquet, Excel) | imported once by the `connect` section with `duckdb -no-init` into `.datastack/local/<name>.duckdb` (`all_varchar`, explicit dialect and encoding, sha256 in `_ds_sources`); every probe runs the DuckDB locked recipe over the copy | `locked` over the copy | `none` |
 
 - The DuckDB CLI below the minimum version (see `cases.yaml`, `recipes.duckdb_locked.min_cli_version`) or the PyPI `duckdb-cli` wrapper (breaks `-safe`) makes the route `none`; the `connect` section says how to install the official binary.

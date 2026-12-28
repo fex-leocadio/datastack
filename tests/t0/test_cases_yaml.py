@@ -110,13 +110,26 @@ def test_never_allow_psql_awk_or_bare_duckdb(cases):
 
 
 def test_no_sql_executor_in_deny(cases):
-    """D21: deny only for what never runs. In slice 1 that is secret files, the skill text (D63) and the
-    host's MCP configuration CLI (D67): never a SQL executor, never a data CLI."""
+    """D21: deny only for what never runs. That is secret files, the skill text (D63), the host's MCP configuration
+    CLI (D67) and, since 0.2.0 (founder, 2026-12-27), the three commands of the Databricks CLI that print a secret
+    and (HQ, 2026-12-27) the two that mint a token and print it: never a SQL executor, never the query command of a
+    data CLI, which asks."""
+    secret_cli = {r["rule"] for r in cases["host_rules"]["claude-code"]["deny"] if r.get("category") == "secret-cli"}
+    assert secret_cli == {"Bash(*databricks *auth *token*)", "Bash(*databricks *auth *env *)", "Bash(*databricks *auth *env)",
+                          "Bash(*databricks *auth *describe*--sensitive*)",
+                          "Bash(*databricks *tokens *create*)", "Bash(*databricks *token/create*)"}
     for rule in _rules(cases, "deny"):
         if rule.startswith("Bash("):
-            assert rule == "Bash(claude mcp *)", f"the only Bash deny is the host-config CLI (D67); got {rule}"
+            assert rule == "Bash(claude mcp *)" or rule in secret_cli, f"a Bash deny is the host-config CLI (D67) or a command that prints a secret; got {rule}"
             continue
         assert not rule.startswith("mcp__"), rule
+    recipe = cases["recipes"]["databricks_cli"]["command"] + "\nSELECT count(*) FROM auth_events WHERE kind = 'token_refresh'\nDS_SQL"
+    for command in (recipe, cases["recipes"]["databricks_cli"]["warehouse"], cases["recipes"]["databricks_read_only"]["login"],
+                    "databricks auth profiles --skip-validate", "psql service=x -c 'select 1'"):
+        assert gates.decide_bash(cases, command) == "ask", f"asked, never denied: {command}"
+    for command in ("databricks auth token --profile x", "databricks -p x auth token", "databricks auth env", "databricks auth env -p x",
+                    "/opt/homebrew/bin/databricks auth describe --profile x --sensitive"):
+        assert gates.decide_bash(cases, command) == "deny", command
 
 
 def test_a_rule_still_to_be_verified_is_not_called_confirmed(cases, root):
@@ -171,7 +184,7 @@ def test_secret_file_deny_order_and_home_patterns(cases):
     deny = _rules(cases, "deny")
     assert deny[:3] == ["Read(.env)", "Read(.env.*)", "Read(!.env.example)"], "D47: order matters; the exception comes after the patterns (W18)"
     assert deny.index("Read(!.env.example)") > deny.index("Read(.env.*)")
-    for required in ("Read(~/.pgpass)", "Read(~/.pg_service.conf)"):
+    for required in ("Read(~/.pgpass)", "Read(~/.pg_service.conf)", "Read(~/.databrickscfg)", "Read(~/.databricks/**)"):
         assert required in deny, f"W22: {required}"
     for rule in deny:
         if rule.startswith("Edit("):
@@ -179,6 +192,8 @@ def test_secret_file_deny_order_and_home_patterns(cases):
             continue
         if rule == "Bash(claude mcp *)":
             continue  # D67, tested on its own
+        if rule.startswith("Bash(*databricks *auth *") or rule in ("Bash(*databricks *tokens *create*)", "Bash(*databricks *token/create*)"):
+            continue  # 0.2.0: the commands that print a secret or mint a token, pinned by name in test_no_sql_executor_in_deny
         assert rule.startswith("Read("), rule
         inner = rule[5:-1]
         assert not inner.startswith("./"), "patterns without ./ apply at any depth (D47 item 1)"

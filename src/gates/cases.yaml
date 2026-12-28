@@ -334,6 +334,50 @@ recipes:
       WHERE p.prosecdef AND n.nspname OPERATOR(pg_catalog.<>) ALL (ARRAY['pg_catalog','information_schema']::pg_catalog.name[])
         AND EXISTS (SELECT 1 FROM pg_catalog.pg_roles r WHERE pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER') AND pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') AND pg_catalog.has_schema_privilege(r.oid, n.oid, 'USAGE'))
       ORDER BY 1
+  # Databricks (0.2.0, 2026-12-27). Two routes: the vendor's SQL MCP server (recipe `mcp`, below) and the official
+  # CLI. Everything here was measured on 2026-12-26 and 27 on a Free Edition workspace with synthetic data
+  # (CLI v1.33.0, one serverless warehouse); what was not is listed in `not_tested`.
+  databricks_cli:
+    engine: databricks
+    label: none
+    client: databricks
+    command: "databricks experimental aitools tools query --profile <profile> --warehouse <warehouse> --output csv <<'DS_SQL'"
+    then: "exactly one statement on the lines after the command, then a line that holds only DS_SQL"
+    why_stdin: "the statement goes through a here-document with a quoted delimiter: the shell changes nothing in it (quotes, a backslash, `$` and backquotes arrive as written: r'\\D' measured), and the host shows it as it is in the approval request. Never as an argument in quotes, never --file, never --param."
+    explicit: "--profile and --warehouse are always written, from the registry: without --profile the CLI takes its default login, without --warehouse it picks one itself or reads DATABRICKS_WAREHOUSE_ID"
+    experimental: "the command lives under `experimental`: the vendor says it can change at any time. A CLI that does not have it is a stop (#ds-connect-databricks-cli), never another way to send SQL"
+    detect: "databricks experimental aitools tools query --help >/dev/null 2>&1 && echo 'query yes'; databricks auth profiles --skip-validate 2>/dev/null; true"
+    warehouse: "databricks experimental aitools tools get-default-warehouse --profile <profile> -o json"
+    timeout: none
+    failure: "exit code 1, stdout empty, stderr `Error: query failed: ...` with the error class in brackets"
+    output: "--output csv keeps the order of the columns (JSON sorts the keys); every value is text; a NULL and an empty text look the same in it"
+    not_tested: ["a company workspace", "several warehouses", "a warehouse that is not serverless", "Azure and GCP", "a workspace whose admin restricts OAuth apps"]
+  # The one statement that proves a Databricks route answers, and that the engine is Databricks SQL by a fact of
+  # the engine, not by the name of a server or of a tool: `current_version()` exists only there, and on a SQL
+  # warehouse its field `dbsql_version` is not null (2026.49 measured). Postgres answers it with an error.
+  databricks_smoke:
+    engine: databricks
+    sql: "SELECT current_version().dbsql_version AS dbsql_version, current_timezone() AS session_time_zone"
+    ok_when: "one row whose `dbsql_version` is not null"
+  # The optional read-only login of the CLI (founder, 2026-12-27; measured on 2026-12-26 and 27). A login made with
+  # these two scopes opens a read-only session: nine kinds of write were refused with OP_NOT_SUPPORTED_READ_ONLY,
+  # before and after a token refresh, and the refusal comes before the database looks whether the table exists.
+  # `sql:read` is what lets the query command fetch its result; with `sql:restricted-query` alone it does not run.
+  databricks_read_only:
+    engine: databricks
+    scopes: "sql:restricted-query,sql:read"
+    login: "databricks auth login --host <host> --profile <new profile> --scopes sql:restricted-query,sql:read --timeout 100s"
+    profile_default: datastack-readonly
+    # HQ, 2026-12-27: the eight characters are drawn by a command, never written by the model. In the three real
+    # runs of this proof the model, asked for "8 random hex digits", wrote the same eight in five of six statements.
+    # So this one statement goes through a here-document whose delimiter is NOT quoted: the shell runs the
+    # substitution and the CLI gets the name. It is the same single command as before: no approval request more.
+    proof_command: "databricks experimental aitools tools query --profile <read-only profile> --warehouse <warehouse> --output csv <<DS_SQL"
+    proof_sql: "DROP TABLE IF EXISTS datastack_read_only_proof_this_table_does_not_exist_$(openssl rand -hex 4)"
+    proof_passes_when: "the statement is refused and its error holds exactly the class OP_NOT_SUPPORTED_READ_ONLY"
+    refused_with: OP_NOT_SUPPORTED_READ_ONLY
+    never_on: "a login this proof did not create: on a login that writes the statement succeeds (a table of that name does not exist, so nothing is dropped), and it is still a write sent with a login that writes"
+    declared_gap: "the login only limits SQL sent with that profile: the other logins of the CLI stay on the machine and write. It cannot cancel a statement (the endpoint is outside its scopes): a query stopped here goes on in the warehouse until it ends. It reads no file of a volume. Not tested: whether a refresh token of this login can ask for a wider scope; the natural refresh at expiry."
   mcp:
     engine: any
     label: none
@@ -379,6 +423,21 @@ recipes:
         sql: [run_sql, run_sql_transaction]
         read: []      # not measured: every other tool counts as a possible write until a run lists it
         write: []
+      # The Databricks SQL server (`system.ai.dbsql` behind the AI gateway address; measured on 2026-12-27, two tools).
+      # This row holds for a server whose engine the smoke showed to be Databricks, whatever the server is called.
+      # `execute_sql` reads and writes (CREATE, INSERT, UPDATE, DELETE and DROP all succeeded through it; the server has
+      # no read-only tool), so the mode of this route is never verified-read-only. `poll_sql_result` only fetches the
+      # result of a statement already sent, by its id.
+      databricks:
+        sql: [execute_sql]
+        read: [poll_sql_result]
+        write: []
+    # What a Databricks SQL server returns (measured): the tool result is JSON and `is_error` is false even when the
+    # statement failed; the state is in `status.state`. RUNNING or PENDING is not a result: `poll_sql_result` with
+    # the `statement_id` goes on (each call waits up to 60 s and ends with a timeout error while the statement runs).
+    # The server cuts a result at 32,768 rows and says so only in `manifest.truncated`. One statement per call; the
+    # session time zone is Etc/UTC and a SET does not hold for the next call; the server picks the warehouse.
+    databricks_result: {state_field: status.state, done: SUCCEEDED, failed: [FAILED, CANCELED, CLOSED], waiting: [PENDING, RUNNING], poll_tool: poll_sql_result, truncated_field: manifest.truncated, row_cap: 32768}
 timeout_seconds_default: 60
 
 # ---------------------------------------------------------------------------
@@ -466,6 +525,15 @@ host_rules:
       - rule: "Read(~/.databrickscfg)"
         category: secret-file
         stack: databricks
+      # 0.2.0 (2026-12-27): the folder where older versions of the Databricks CLI and its SDKs keep the token cache
+      # (`~/.databricks/token-cache.json`; on the CLI measured, v1.33.0 on macOS, the tokens are in the system keychain).
+      - rule: "Read(~/.databricks/**)"
+        category: secret-file
+        stack: databricks
+      # Not here (HQ, 2026-12-27): `Read(~/.databricks-connect)` and `Read(~/.netrc)`, which the independent check
+      # of the Databricks lock found open to the Read tool. Every `Read(...)` deny of this list is copied into the
+      # "never read" sentence of the core that each SKILL.md carries (`render_never_read`), and the skill file of
+      # `ds-investigate` was not to change in this release. Declared in SECURITY.md, "Known limits".
       - rule: "Read(~/.config/gcloud/application_default_credentials.json)"
         category: secret-file
         stack: bigquery
@@ -488,6 +556,37 @@ host_rules:
         stack: any
         verify_in: T2
         note: "deny for the whole subcommand family (D21: deny only for what never runs); matching in auto to be verified in T2"
+      # The Databricks CLI commands that print a secret (founder, 2026-12-27): `auth token` prints the access token,
+      # `auth env` the variables of the login, `auth describe --sensitive` the credential fields. dataStack never needs
+      # one of them: a login is named by its profile. The leading `*` and the `*` between the words catch a path to
+      # the binary, a variable in front and a global flag between the words (`databricks --profile x auth token`,
+      # `databricks auth -p x token`). The statement of the recipe goes in a here-document, whose lines the host does
+      # not match against these rules (independent check of 2026-12-27 on 2.1.337: a statement holding `auth ` and
+      # `token` was asked about, as every command of the CLI, not denied); given as an argument on the command line,
+      # such a statement is denied.
+      - rule: "Bash(*databricks *auth *token*)"
+        category: secret-cli
+        stack: databricks
+      - rule: "Bash(*databricks *auth *env *)"
+        category: secret-cli
+        stack: databricks
+      - rule: "Bash(*databricks *auth *env)"
+        category: secret-cli
+        stack: databricks
+        note: "end-of-command variant"
+      - rule: "Bash(*databricks *auth *describe*--sensitive*)"
+        category: secret-cli
+        stack: databricks
+      # HQ, 2026-12-27: the two commands of the CLI that mint a new token and print it. Until this rule they were
+      # asked about like every command of the CLI, and one "yes" printed a secret; denied, they ask nobody. Other
+      # commands that print a stored secret (`secrets get-secret`, `token-management`) are still asked, not denied.
+      - rule: "Bash(*databricks *tokens *create*)"
+        category: secret-cli
+        stack: databricks
+      - rule: "Bash(*databricks *token/create*)"
+        category: secret-cli
+        stack: databricks
+        note: "the same through the REST route of the CLI (`api post /api/2.0/token/create`)"
       # Skill integrity (D56, D63): the installed skill text is read-only for the
       # agent in the data project, against an instruction read from data that
       # says "edit your skill". Edit rules cover Edit, Write, NotebookEdit,
@@ -568,6 +667,36 @@ host_rules:
       - {rule: "Bash(*PGPORT=*)", class: psql-env, verify_in: T2}
       - {rule: "Bash(*PGSERVICEFILE=*)", class: psql-env, verify_in: T2}
       - {rule: "Bash(*PGPASSFILE=*)", class: psql-env, verify_in: T2}
+      # The Databricks CLI (0.2.0, founder, 2026-12-27): every command of it asks, in every mode, like psql. Measured
+      # on 2.1.337 (2026-12-27): with this rule 3 of 3 queries asked in the default mode and in auto ("Rule ... overrides
+      # auto mode"); without it auto let the 3 through with no question. It asks on any command text that holds
+      # `databricks ` (the skill's own detection after the rules are written, `cd databricks && ls`): the same cost
+      # as the psql rule. No allow in any mode, and nothing lifts it in this version. The second rule is defence in
+      # depth for a command that names a variable of a Databricks login (DATABRICKS_HOST, DATABRICKS_TOKEN,
+      # DATABRICKS_CONFIG_PROFILE, DATABRICKS_WAREHOUSE_ID): set in front of a program that is not the CLI, or read
+      # from the session's environment (`echo "$DATABRICKS_TOKEN"`, a `curl` with it). Without the `=` since the
+      # independent check of 2026-12-27, which measured both forms on 2.1.337; `env | grep BRICKS` and a bare
+      # `printenv` do not name the variable and pass (SECURITY.md, "Known limits").
+      - rule: "Bash(*databricks *)"
+        class: sql-executor
+        when: "always, in every route mode; the host asks before every command of the Databricks CLI"
+      - {rule: "Bash(*DATABRICKS_*)", class: databricks-env}
+      # HQ, 2026-12-27: the rules the independent checks of the lock measured that close a hole and add no approval
+      # request to an ordinary command in the default and `auto` modes. `dbsqlcli` is the other SQL client of a
+      # workspace: the two rules hold it with an argument after it and with nothing after it (SQL by stdin). A
+      # second independent check measured the first against what dataStack itself sends (14 forms in four modes,
+      # 144 commands of real sessions): no request more; the second names a word no command of dataStack ends in,
+      # and four real connections ran with both (3 requests on the CLI, 2 on a server, as before). Left out, and declared in SECURITY.md, "Known limits":
+      # `Bash(*databricks)`, the word at the end of a command (`... | xargs databricks`), because it also asks on
+      # every ordinary command that ends in the word, in the default mode and in `auto` (`ls docs/databricks`,
+      # `git checkout feature/databricks`, `dbt run --target databricks`); and an ask on `bash`, `sh` or `zsh`,
+      # which would stop a person's own scripts in `auto`.
+      - rule: "Bash(*dbsqlcli *)"
+        class: sql-executor
+        when: "always; another SQL client of a Databricks workspace"
+      - rule: "Bash(*dbsqlcli)"
+        class: sql-executor
+        when: "always; the same client with nothing after its name (SQL by stdin)"
       # D40 import runs without -safe (A3). Both dash forms.
       - rule: "Bash(duckdb -no-init *)"
         class: import
@@ -656,7 +785,7 @@ host_rules:
         recipe: duckdb_locked
         route: file
         when: "only when the registered route is a file or DuckDB route (D30, D40)"
-    never_allow: ["Bash(psql *)", "Bash(awk *)", "Bash(duckdb *)"]
+    never_allow: ["Bash(psql *)", "Bash(awk *)", "Bash(duckdb *)", "Bash(databricks *)"]
     # A7: one regex, rendered into the host guide; the skill and the section carry no copy.
     # Counts lines that look like a secret in the settings file before the agent reads it;
     # the fragment's own rules (Bash(*PGPASSWORD=*)) count 0 because their value is `*`.
@@ -777,11 +906,11 @@ case_layout:
     smoke_required: [statement_sha256, ok, at]
     verified_when: "mode.verified_at is not null AND smoke.ok is true AND (type is not postgres OR mode.role is not null)"
     enums:
-      type: [postgres, duckdb, file]
-      recipe: [postgres_direct, postgres_pooler, duckdb_locked, mcp]
+      type: [postgres, duckdb, file, databricks]
+      recipe: [postgres_direct, postgres_pooler, duckdb_locked, mcp, databricks_cli]
       environment: [dev, stg, prod]     # prod until a skill confirms dev (D80)
       mode.label: [verified-read-only, unverified]
-      mode.method: [postgres_verify, duckdb_locked, none]
+      mode.method: [postgres_verify, duckdb_locked, databricks_read_only, none]
       mode.warnings: [bypass-rls]
       lock: [locked, guard, none]
       host_net: [ask, no-ask]

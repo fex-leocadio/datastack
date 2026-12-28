@@ -328,6 +328,21 @@ def validate_connections_md(text: str, spec: dict[str, Any]) -> list[str]:
             for v in values:
                 if v is not None and v not in allowed:
                     problems.append(f"{alias}: {dotted}={v!r} not in {allowed}")
+        # 0.2.0 (independent check of 2026-12-27): the label of an access says how it was verified, and each way
+        # belongs to one engine and one route. A registry that says "read only" on Databricks by a Postgres check, or
+        # on an MCP server of Databricks (whose SQL tool writes), is not well formed.
+        mode = a.get("mode") if isinstance(a.get("mode"), dict) else {}
+        label, method, kind, recipe = mode.get("label"), mode.get("method"), a.get("type"), a.get("recipe")
+        if method == "databricks_read_only" and (kind != "databricks" or recipe != "databricks_cli"):
+            problems.append(f"{alias}: mode.method=databricks_read_only is only for the Databricks CLI")
+        if method == "postgres_verify" and kind != "postgres":
+            problems.append(f"{alias}: mode.method=postgres_verify is only for Postgres")
+        if kind == "databricks" and label == "verified-read-only" and (method != "databricks_read_only" or recipe != "databricks_cli"):
+            problems.append(f"{alias}: on Databricks only the CLI login that passed the read-only proof is verified-read-only")
+        if kind == "databricks" and mode.get("role") is not None:
+            problems.append(f"{alias}: mode.role is null on Databricks (no role is verified there)")
+        if kind == "databricks" and a.get("lock") != "none":
+            problems.append(f"{alias}: lock is none on Databricks (no prefix goes with a statement there)")
         tools = a.get("tools")
         if tools is not None and (not isinstance(tools, dict) or set(tools) - set(spec["tools_keys"])):
             problems.append(f"{alias}: tools must be null or a mapping of {spec['tools_keys']}")

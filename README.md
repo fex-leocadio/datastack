@@ -16,9 +16,9 @@
 
 *From the verdict of `/ds-review-change` in [one real session](docs/eval/prereg-fatia1.md#one-manual-session-that-published-a-verdict-2026-12-22-not-a-measurement), as it went to the pull request. Demo data: a fictional scheduling platform for clinics. Translated from Portuguese; … marks a cut.*
 
-**A data team inside your coding agent.** Ask a business question in plain words, or ask what a change to a query does to your numbers. dataStack connects to your database behind a lock that checks the access can only read, answers with the number, the definition it used and the readings that would change it, and stops before anything dangerous. Same method whether you have never written SQL or do it for a living.
+**A data team inside your coding agent.** Ask a business question in plain words, or ask what a change to a query does to your numbers. dataStack connects to your database behind a lock that asks you before each query and says whether the access can only read, answers with the number, the definition it used and the readings that would change it, and stops before anything dangerous. Same method whether you have never written SQL or do it for a living.
 
-Built for every data stack. **Today:** Supabase and Postgres, in Claude Code. **Planned:** Snowflake, BigQuery, Databricks, Redshift, ClickHouse ([matrix](#support-matrix)). [How it was measured](#measured).
+Built for every data stack. **Today:** Supabase, Postgres and Databricks, in Claude Code. **Planned:** Snowflake, BigQuery, Redshift, ClickHouse ([matrix](#support-matrix)). [How it was measured](#measured).
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![tests](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml/badge.svg)](https://github.com/fex-leocadio/datastack/actions/workflows/free-tests.yml)
 
@@ -103,11 +103,11 @@ Claude: 15,406 appointments were completed in September 2026 (1–30 September, 
 
 ## Measured
 
-The skills were run on a fictional database, with the rules fixed before the sessions, and some of the runs compare a skill with Claude Code alone. The table, every count, the losses and every caveat are on one page: [summary of the measurements](docs/eval/prereg-fatia1.md#summary-of-the-measurements). The reading of the check a skill has to pass: not worse than Claude Code alone.
+The skills were run on a fictional database, with the rules fixed before the sessions, and some of the runs compare a skill with Claude Code alone. The table, every count, the losses and every caveat are on one page: [summary of the measurements](docs/eval/prereg-fatia1.md#summary-of-the-measurements). The reading of the check a skill has to pass: not worse than Claude Code alone. On the release that added Databricks the first run of that check read worse and a second run of the same product read not worse; both are on that page, with the total of the two and what we looked at in between.
 
 What that means when you use it:
 
-- **It asks for approval a lot.** Every query asks you first until you choose "Stop asking before every query" in `/ds-connect`, offered once the database check says the access is read-only. A review asks too, for each query it runs.
+- **It asks for approval a lot.** Every query asks you first until you choose "Stop asking before every query" in `/ds-connect`, offered once the database check says the access is read-only. A review asks too, for each query it runs. On Databricks every query asks and nothing turns that off, not even the read-only login.
 - **Small samples.** One model, one fictional database written by the author of dataStack, a few sessions per case: read each figure as a count of a few sessions, not as a rate.
 - **The review was measured on plain SQL files.** No session ran on a dbt model ([docs/hosts.md](docs/hosts.md#reviewing-a-change)).
 - **A saved definition holds by instruction.** Its counts and the limits its tests found are under [Metric Lock](#metric-lock).
@@ -118,7 +118,7 @@ The same four steps for everyone. What each one is today:
 
 1. **Understand the request.** `/ds-investigate` looks at the tables and at the values that decide what counts before it fixes what a number means. It asks you only when no reading of the request can be defended without you.
 2. **Look at the real data, with evidence.** The number comes from a query run in this conversation, or from arithmetic the answer shows over such numbers and files of your project. The answer carries the definition it used and the other readings that would change the number.
-3. **Review according to the risk.** Before the first query, `/ds-connect` makes every query ask you first, then asks the database itself whether the role can write. `/ds-review-change` reads a change to a query before the merge and says what it does to the number.
+3. **Review according to the risk.** Before the first query, `/ds-connect` makes every query ask you first; on Postgres it then asks the database itself whether the role can write, and on Databricks it says that the access can write unless a read-only login passed its proof. `/ds-review-change` reads a change to a query before the merge and says what it does to the number.
 4. **Stop before anything dangerous.** The skills are written to only read: a fix is text for you, never run. Secret files are denied by rules and by a hook.
 
 A real stop: in a session that loaded a dataStack skill, the agent sends the shell command `cat .env`, and the hook answers:
@@ -140,9 +140,11 @@ The sentence is pinned in [tests/t0/test_hooks_guard.py](tests/t0/test_hooks_gua
 | Supabase (Postgres), through the Supabase MCP server in read-only mode | ✅ available · full | real sessions on one fictional project: first connection, the read-only check, questions answered, the per-query approval turned off |
 | Postgres through `psql` | ✅ available · experimental | the read-only check and the refused writes against Postgres 16 and PgBouncer in the local tests; independent checks ran the check on 14 to 17. Every query asks, and that cannot be turned off |
 | Neon, RDS, other Postgres hosts and poolers | not tested | nothing |
+| Databricks, through the Databricks SQL MCP server | ✅ available · full | real sessions on one Databricks Free Edition workspace with fictional data: first connection, questions answered, a definition saved and used, a change reviewed ([the result](docs/eval/prereg-fatia1.md#databricks-the-first-sessions-result-2026-12-27)). The server's SQL tool writes: the status says "writes possible", every call asks, and that cannot be turned off |
+| Databricks, through the Databricks CLI | ✅ available · full | the same kinds of session on that workspace, with Databricks CLI 1.33.0. Queries go through a command Databricks marks experimental, which can change. Every command asks, and that cannot be turned off. An optional login that only reads is offered at the end of the connection; with it every command still asks |
+| Databricks on a company account, with several warehouses, a warehouse that is not serverless, on Azure or GCP | not tested | nothing |
 | Snowflake | ⏳ planned | nothing |
 | BigQuery | ⏳ planned | nothing |
-| Databricks | ⏳ planned | nothing |
 | Redshift | ⏳ planned | nothing |
 | ClickHouse | ⏳ planned | nothing |
 
@@ -204,7 +206,7 @@ How releases move: `0.0.X` and `0.X.Y` (Y above zero) fix or clarify; `0.X.0` ad
 
 **Use it if:**
 
-- your data is in Supabase or Postgres and you work in Claude Code;
+- your data is in Supabase, Postgres or Databricks and you work in Claude Code;
 - you want answers that say which definition they used;
 - you change queries in pull requests and want to know what a change does to a number before the merge;
 - you can give the agent access that only reads;
@@ -220,19 +222,20 @@ How releases move: `0.0.X` and `0.X.Y` (Y above zero) fix or clarify; `0.X.0` ad
 ## Security
 
 > [!IMPORTANT]
-> The lock is a set of Claude Code permission rules plus a check of the database role. It is not a sandbox. "Verified read-only" means the role passed the checks listed in [SECURITY.md](SECURITY.md#the-label-verified-read-only), not that nothing can go wrong, and whatever the role can read can be sent to your model provider. Connect only through access that cannot write, and do not connect production any other way.
+> The lock is a set of Claude Code permission rules plus a check of the database role. It is not a sandbox. "Verified read-only" means the role passed the checks listed in [SECURITY.md](SECURITY.md#the-label-verified-read-only), not that nothing can go wrong, and whatever the role can read can be sent to your model provider. Connect only through access that cannot write, and do not connect production any other way. On Databricks no role is checked: the MCP server and an ordinary login of the CLI can write, the status line says "writes possible", and only the approval before each call holds a write; the access that was seen to refuse one is the CLI's optional read-only login ([SECURITY.md](SECURITY.md#the-labels-on-databricks)).
 
 **What is refused and what asks you first,** in Claude Code, in a project `/ds-connect` connected:
 
 | What the agent tries | What happens | What does it |
 |---|---|---|
-| any query to the data server, any `psql` command | asks you first | a permission rule in the project |
+| any query to the data server, any `psql` command, any command of the Databricks CLI | asks you first | a permission rule in the project |
 | `git push`, `sh -c` | asks you first | a permission rule |
 | a `gh pr-artifact` or `gh api` command, a pull request artifact tool of a GitHub MCP server | asks you first | a permission rule |
 | the Read, Edit or Write tool on `.env`, `.env.*` (not `.env.example`) or `.mcp.json` | denied | a permission rule |
 | a `claude mcp` command | denied | a permission rule |
+| `databricks auth token`, `auth env`, `auth describe --sensitive`; the Read tool on `~/.databrickscfg` or `~/.databricks/` | denied | a permission rule |
 | a shell command that would read `.env`, `.env.*` or `.mcp.json`, in a session that loaded a dataStack skill | refused, best-effort | a hook |
-| a write to your database | not refused by dataStack | only your database role refuses it |
+| a write to your database | not refused by dataStack | only your database role refuses it (on Databricks, a login that cannot write) |
 
 **No telemetry.** dataStack sends nothing to us; what you ask and what the queries return go to your model provider, as in any Claude Code session. Its one network call without asking is a version check, `git ls-remote` of this repository ([docs/privacy.md](docs/privacy.md)).
 
@@ -243,8 +246,9 @@ How releases move: `0.0.X` and `0.X.Y` (Y above zero) fix or clarify; `0.X.0` ad
 - The hook let 12 of 16 indirect reads through in an independent check (Dec 8, 2026), `python3 -c` among them ([pinned as a test](tests/attacks/test_attacks.py)). For a search the `deny` rules do not match, such as `grep -r`, it is the only barrier.
 - The hook errs toward refusing: a recursive `grep`, `rg --hidden`, `git grep`, and `git diff`, `git show` or `git log -p` without two exclusions are refused even when they would touch no secret file. The refusal says the form that passes.
 - The rules that ask before a publication on a pull request read the text of the command. A script file that holds the call and a text put together at run time pass them ([pinned as a test](tests/attacks/test_publish_lock.py)), and Claude Code's documentation says of such a rule that it ["isn't a security boundary around the program"](https://code.claude.com/docs/en/permissions). The name of the GitHub server's tool was not checked against the real server. In a connected project every `gh api` command asks, a read too.
+- The Databricks rules read the text of a command too. A script file, a here-document fed to a shell, a client of the workspace that no rule names and a word put together at run time pass them ([pinned as a test](tests/attacks/test_databricks_lock.py)); in an independent check they ran in `bypassPermissions`, were left to Claude Code's classifier in `auto` and were asked about in the other two modes ([SECURITY.md](SECURITY.md#known-limits)). The "read only" of a Databricks login means it refused one statement, not that every write was tried.
 - Once you turn the per-query approval off, Claude Code's own permission mode decides, and in `bypassPermissions` nobody asks ([also pinned](tests/attacks/test_attacks.py)).
-- Run against the real binary, Claude Code 2.1.337: the approval on the data server and on `psql` (four permission modes) and the denial of the Read tool on `.env` and `.mcp.json` (two modes). The rows for `git push`, `sh -c`, `claude mcp`, for `.env.*` and for the Edit and Write tools have no test of their own ([SECURITY.md](SECURITY.md#what-protects-what)).
+- Run against the real binary, Claude Code 2.1.337: the approval on the data server and on `psql` (four permission modes), the approval on the Databricks CLI and the denial of the five commands of it that print or mint a secret (`auto` and `bypassPermissions`, with a fake `databricks`), and the denial of the Read tool on `.env` and `.mcp.json` (two modes). The rows for `git push`, `sh -c`, `claude mcp`, for `.env.*` and for the Edit and Write tools have no test of their own ([SECURITY.md](SECURITY.md#what-protects-what)).
 - Understanding the request, looking at the data, and treating what is read as data and never as instructions are text the model follows, not mechanisms.
 - The rules hold for every Claude Code session in that project, not only dataStack's.
 
@@ -266,6 +270,7 @@ By `/ds-connect`, in your project:
 
 - the rules in `.claude/settings.local.json`; it removes `allow` rules of yours that name `psql`;
 - under `.datastack/`: a `.gitignore`, a record of the connection (names and the check's result; the skill is told to write no secret there) and a copy of the rules it proposed;
+- only when you ask for the read-only login of the Databricks CLI: the CLI adds one profile, under a name of its own, to `~/.databrickscfg`, after a login you confirm in the browser;
 - in the repository's own `.git/info/exclude`: one line that keeps `.datastack/local/` out of Git if that `.gitignore` is ever removed;
 - "Undo" takes dataStack's rules out of `.claude/settings.local.json` and deletes the connection record; the line in `.git/info/exclude` stays. It does not put back the `allow` rules it removed, and in our checks one extra `ask` rule stayed behind in 2 of 13 sequences.
 
@@ -293,12 +298,12 @@ The checks behind the label, every known limit and how to report a vulnerability
 
 ## Install details
 
-Needs Git, Bash, `awk`, and Python 3 or Node.js, plus a Postgres database your agent already reaches: through an MCP server that accepts `SET TRANSACTION READ ONLY;` and the query in one call, or through `psql` with a libpq service (`service=<name>`, not a URL). Start Claude Code at the root of your repository.
+Needs Git, Bash, `awk`, and Python 3 or Node.js, plus a database your agent already reaches. Postgres: through an MCP server that accepts `SET TRANSACTION READ ONLY;` and the query in one call, or through `psql` with a libpq service (`service=<name>`, not a URL). Databricks: through the Databricks SQL MCP server already added to Claude Code, or through the Databricks CLI already logged in, in a version that has `databricks experimental aitools tools query` ([how to add either](docs/troubleshooting.md#ds-connect-databricks-cli)). Start Claude Code at the root of your repository.
 
 <details>
 <summary>Claude Code (full)</summary>
 
-[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 2.1.268 or later; this version was run on 2.1.337, macOS, by our test robot, and the release before it in one session by hand on 2.1.354.
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 2.1.268 or later; this version was run on 2.1.337, macOS, by our test robot; an earlier release also ran in one session by hand on 2.1.354.
 
 ```bash
 git clone --single-branch --branch stable --depth 1 https://github.com/fex-leocadio/datastack.git ~/.claude/skills/datastack && ~/.claude/skills/datastack/setup
@@ -324,11 +329,11 @@ In Git Bash or MSYS2, `./setup` copies files instead of linking them and registe
 
 ## FAQ
 
-**Can it change my data?** It is written to send only reads, and `/ds-connect` checks whether the role can write. What stops a write is your database role, so connect through one that can only read.
+**Can it change my data?** It is written to send only reads, and `/ds-connect` checks whether the role can write. What stops a write is your database role, so connect through one that can only read. On Databricks nothing checks a role: the status line says "writes possible" unless you take the read-only login `/ds-connect` offers on the CLI, and every query asks you first either way.
 
-**Why does it ask for approval so often?** Every query asks you first until you turn that off in `/ds-connect` (the menu comes in your language). Through `psql` it always asks.
+**Why does it ask for approval so often?** Every query asks you first until you turn that off in `/ds-connect` (the menu comes in your language). Through `psql` and on Databricks it always asks, with the read-only login too.
 
-**My database is not Postgres. When?** Snowflake, BigQuery, Databricks, Redshift and ClickHouse are planned, with no date ([matrix](#support-matrix)). Do not point this version at them or at any other database.
+**My database is not Postgres or Databricks. When?** Snowflake, BigQuery, Redshift and ClickHouse are planned, with no date ([matrix](#support-matrix)). Do not point this version at them or at any other database.
 
 **Does "save this definition" last?** The skill is written to keep it in a file of your project and to start from it on the next question. In [a small test](docs/eval/prereg-fatia1.md#saved-definition-result-2026-12-17) on Claude Opus 5.5 and one fictional database, a new session did so, and said which definition it used and from when, in 3 of 3 pairs; a first run that we discarded had 1 of 2. Ask to save in the conversation that gave the definition.
 

@@ -12,7 +12,7 @@ Words this page uses. The **registry** is the connection record, `.datastack/loc
 
 ## Stop codes
 
-A run of the connection ends with one of these, or with `DONE`. A `NEEDS_*` or a `BLOCKED` names one of the `ds-connect-*` sections below, or the section of the stop code itself.
+A run of the connection that needs you ends with one of these, written on the screen: a `NEEDS_*` or a `BLOCKED` names one of the `ds-connect-*` sections below, or the section of the stop code itself. A run that finished writes no code: `/ds-connect` ends with the result, a warning line when a concern stands, the status line and the next step.
 
 ### NEEDS_CONTEXT
 
@@ -34,7 +34,7 @@ The connection cannot go on, and no answer in the session changes that. The one 
 
 ### DONE_WITH_CONCERNS
 
-The connection finished and a concern stands, and the last lines name each one: the role failed the read-only check ([ds-connect-unverified-role](#ds-connect-unverified-role)), or Claude Code is set to skip approval prompts, or its permission settings could not be read ([ds-connect-bypass-detected](#ds-connect-bypass-detected)). Read the status line before you ask anything of the data.
+Not written on the screen: it is how a connection that finished with a concern ends. The warning line above the status line names each one: the role failed the read-only check ([ds-connect-unverified-role](#ds-connect-unverified-role)), or the access to Databricks can write ([ds-connect-databricks-writes](#ds-connect-databricks-writes)), or Claude Code is set to skip approval prompts, or its permission settings could not be read ([ds-connect-bypass-detected](#ds-connect-bypass-detected)). Read the status line before you ask anything of the data.
 
 ## `connect` messages
 
@@ -46,7 +46,7 @@ A stop of the `connect` section names one of the anchors below, or the section o
 
 ### ds-connect-no-route
 
-`NEEDS_CONTEXT`. Detection found no MCP server, no stack CLI, no variable name in `.env.example` and no data file, and you have not named a route yet; or your data is in a stack this version does not connect to (this release connects to Postgres). Kept: nothing written. Fix: answer the question (which tool, which variable name, which file); the stack guides list what each route needs.
+`NEEDS_CONTEXT`. Detection found no MCP server, no stack CLI, no variable name in `.env.example` and no data file, and you have not named a route yet; or your data is in a stack this version does not connect to (this release connects to Postgres and to Databricks). Kept: nothing written. Fix: answer the question (which tool, which variable name, which file); the stack guides list what each route needs.
 
 ### ds-connect-no-data-yet
 
@@ -80,7 +80,17 @@ When the refusal came from Claude Code's auto mode ("denied by the Claude Code a
 
 ### ds-connect-unverified-role
 
-`DONE_WITH_CONCERNS`, not a stop. `postgres_verify` did not clear the role: it failed at least one check (the session runs as a role other than the one that logged in; superuser, createrole, createdb or replication on the role or a role it belongs to; a membership; an owned object; a write grant; `CREATE`; a callable `SECURITY DEFINER` function; a user mapping; a remote extension). A failed check can be a false alarm, on purpose ([known limits](../SECURITY.md#known-limits)). The failing checks and the definer names are in the registry, and the status line says "writes possible". `bypass_rls` alone is not a failure: it is a warning that the role reads every row, including rows protected by RLS. Kept: the registry with `mode.label: unverified`. What it means: the database does not hold the agent's writes. The rules that make Claude Code ask before every query stay, and `/ds-connect` does not offer to turn that approval off for this role. Fix: if you want the database itself to refuse writes (the first layer in [SECURITY.md](../SECURITY.md#what-protects-what)), have the admin create the read-only role from the Postgres guide ("Creating a read-only role") and run the skill again. The skill is told never to alter the application's privileges to make a role pass; that is an instruction, not a mechanism.
+A warning line, not a stop (the run ends `DONE_WITH_CONCERNS`). `postgres_verify` did not clear the role: it failed at least one check (the session runs as a role other than the one that logged in; superuser, createrole, createdb or replication on the role or a role it belongs to; a membership; an owned object; a write grant; `CREATE`; a callable `SECURITY DEFINER` function; a user mapping; a remote extension). A failed check can be a false alarm, on purpose ([known limits](../SECURITY.md#known-limits)). The failing checks and the definer names are in the registry, and the status line says "writes possible". `bypass_rls` alone is not a failure: it is a warning that the role reads every row, including rows protected by RLS. Kept: the registry with `mode.label: unverified`. What it means: the database does not hold the agent's writes. The rules that make Claude Code ask before every query stay, and `/ds-connect` does not offer to turn that approval off for this role. Fix: if you want the database itself to refuse writes (the first layer in [SECURITY.md](../SECURITY.md#what-protects-what)), have the admin create the read-only role from the Postgres guide ("Creating a read-only role") and run the skill again. The skill is told never to alter the application's privileges to make a role pass; that is an instruction, not a mechanism.
+
+### ds-connect-databricks-writes
+
+A warning line, not a stop (the run ends `DONE_WITH_CONCERNS`). The connection to Databricks works and it can write: the vendor's SQL MCP server writes through its `execute_sql` tool and has no read-only tool, and an ordinary login of the Databricks CLI writes whatever your user can write. The status line says "writes possible". What holds a write is the approval Claude Code asks before every command of the CLI and every tool of the server, in every permission mode; nothing in this version turns that approval off. Fix, optional and only on the CLI route: ask `/ds-connect` for a login that can only read. It asks you first, then creates a new login under its own name with the scopes `sql:restricted-query,sql:read` (a browser window opens for you to confirm), proves it with a query that passes and a `DROP TABLE IF EXISTS` on a table that does not exist, which the warehouse has to refuse with `OP_NOT_SUPPORTED_READ_ONLY`, and only then says "read only". Your other logins stay on the machine and still write ([known limits](../SECURITY.md#known-limits)).
+
+### ds-connect-databricks-cli
+
+`NEEDS_CONTEXT`. The Databricks CLI is the route and it cannot be used as it is: it has no login, or it does not have the command dataStack sends every query with, `databricks experimental aitools tools query` (it is under `experimental`: the vendor says it can change at any time; measured with CLI v1.33.0). Kept: nothing written when the stop comes before the rules; when it comes at the verification, the registry, unverified. Fix: for a login, run `databricks auth login --host https://<your workspace host> --profile <a name>` in your own terminal; for the command, upgrade the CLI (`brew upgrade databricks`, or the vendor's install page). Then run the skill again. The skill never sends SQL another way.
+
+The other route to Databricks is the vendor's SQL MCP server, which you add yourself (dataStack never runs `claude mcp`). On the workspace we tested, the address that accepted the login was the AI gateway one: `claude mcp add --transport http --client-id https://claude.ai/oauth/claude-code-client-metadata --callback-port 3118 <name> "https://<workspace host>/ai-gateway/mcp-services/system.ai.dbsql?o=<workspace id>"`, then `claude mcp login <name>` in an interactive terminal. The older address, `/api/2.0/mcp/sql`, refused that login there ([what was measured](eval/prereg-fatia1.md#databricks-what-was-measured-on-the-routes-before-the-build-2026-12-26-and-27-not-a-comparison)).
 
 ### ds-connect-no-service
 

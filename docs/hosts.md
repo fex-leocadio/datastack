@@ -28,7 +28,10 @@ Windows (Git Bash, MSYS2): `./setup` copies files instead of linking them and re
 | Postgres through `psql` | experimental | the read-only check and the refused writes run against Postgres 16 and PgBouncer in the local tests, and independent checks ran the check on 14 to 17; no end-to-end session after the rewrite. Every query asks, and that cannot be turned off. This is the route for a role of your own |
 | Neon, RDS, other Postgres hosts and poolers | not tested | nothing |
 | Local files through DuckDB | not part of this release | the skill text still describes this route; it was not measured after the rewrite |
-| Snowflake, BigQuery, Databricks, Redshift, ClickHouse | planned | nothing |
+| Databricks, through the Databricks SQL MCP server | full | first connection, business questions answered, a definition saved and used in a new session, a change to a query reviewed, and the switch from a Postgres connection: real sessions on Claude Code 2.1.337, typed by our test robot in `auto` mode, on one Databricks Free Edition workspace that holds a copy of our fictional database, one serverless warehouse ([the result](eval/prereg-fatia1.md#databricks-the-first-sessions-result-2026-12-27)). The server's SQL tool writes, so the status line says "writes possible"; every call asks, and that cannot be turned off. The server picks the warehouse. The address that worked is the AI gateway one ([troubleshooting](troubleshooting.md#ds-connect-databricks-cli)) |
+| Databricks, through the Databricks CLI | full | the same kinds of session on that workspace, with Databricks CLI v1.33.0, one login and two logins ([the result](eval/prereg-fatia1.md#databricks-the-first-sessions-result-2026-12-27)). Every query goes through `databricks experimental aitools tools query`, a command Databricks marks experimental: it can change or leave the CLI, and then the skill stops and says so. Every command asks, and that cannot be turned off. An ordinary login writes ("writes possible"); the optional login that only reads is in the same result |
+| Databricks on a company account, with several warehouses, a warehouse that is not serverless, on Azure or GCP | not tested | nothing |
+| Snowflake, BigQuery, Redshift, ClickHouse | planned | nothing |
 
 ## Reviewing a change
 
@@ -45,3 +48,5 @@ What `/ds-review-change` was run on. Same seals as above.
 On every Postgres connection the label comes from the same catalog statement ([Security](../README.md#security), [known limits](../SECURITY.md#known-limits)). It was measured on PostgreSQL 14 to 17. Version 13 and earlier, and 18, were not run.
 
 A read-only flag that the client sends to an MCP server is not what dataStack trusts: the label comes from what the database says about the role.
+
+On Databricks no statement says what a login may do, so nothing is checked: the label is "writes possible" on the MCP server and on an ordinary login of the CLI. It is "read only" only for a CLI login made with the scopes `sql:restricted-query,sql:read` that ran `SELECT 1` and refused one `DROP TABLE IF EXISTS` on a name no table has, with the error class `OP_NOT_SUPPORTED_READ_ONLY` ([what that means](../SECURITY.md#the-labels-on-databricks)).

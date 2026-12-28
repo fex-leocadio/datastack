@@ -451,6 +451,11 @@ def drive(run: Run, prompt: str, *, answers: tuple[int, ...] = (), until=None, t
                     no = next((o["n"] for o in options if re.match(r"no\b", o["label"].strip(), re.I)), None)
                     keys, note = (keys_to(options, no), "approval prompt: no") if no else (None, "")
                 prompt_frame = counters.TOKEN.sub("<redacted-token>", s.frame())     # what the person had on the screen when asked
+            elif keyboard and hasattr(keyboard, "host_dialog"):
+                # A dialog of the host itself that is neither a question of the agent nor an approval request (2.1.337
+                # offers a plugin after a command of some CLIs). Only a keyboard that declares `host_dialog` answers
+                # it, by its own written rule; every other keyboard leaves it, and the run ends as `unknown_dialog`.
+                keys, note = keyboard.host_dialog(options, visible) or (None, "")
             if keys:
                 # A repaint of the menu just answered is not a new menu: the same frame, right after the keys, is skipped.
                 # (The mark stays where `send` put it: re-marking after a pump hid a menu drawn inside that pump.)

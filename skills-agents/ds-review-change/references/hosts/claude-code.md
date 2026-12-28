@@ -51,9 +51,16 @@ The deny list keeps its order: `!` removes paths from the rules listed before it
 | `Read(~/.dbt/profiles.yml)` | secret-file (dbt) | always |
 | `Read(~/.snowflake/**)` | secret-file (snowflake) | always |
 | `Read(~/.databrickscfg)` | secret-file (databricks) | always |
+| `Read(~/.databricks/**)` | secret-file (databricks) | always |
 | `Read(~/.config/gcloud/application_default_credentials.json)` | secret-file (bigquery) | always |
 | `Read(~/.aws/credentials)` | secret-file (aws) | always |
 | `Bash(claude mcp *)` | host-config-cli | always; matching to be verified in T2 |
+| `Bash(*databricks *auth *token*)` | secret-cli (databricks) | always |
+| `Bash(*databricks *auth *env *)` | secret-cli (databricks) | always |
+| `Bash(*databricks *auth *env)` | secret-cli (databricks) | always |
+| `Bash(*databricks *auth *describe*--sensitive*)` | secret-cli (databricks) | always |
+| `Bash(*databricks *tokens *create*)` | secret-cli (databricks) | always |
+| `Bash(*databricks *token/create*)` | secret-cli (databricks) | always |
 | `Edit(~/.claude/skills/datastack/**)` | skill-integrity | always; Claude Code 2.1.268+ |
 | `Edit(~/.claude/skills/ds-*/**)` | skill-integrity | always; Claude Code 2.1.268+ |
 | `Edit(~/.agents/skills/ds-*/**)` | skill-integrity | always; Claude Code 2.1.268+ |
@@ -76,6 +83,10 @@ The deny list keeps its order: `!` removes paths from the rules listed before it
 | `Bash(*PGPORT=*)` | psql-env | always; matching to be verified in T2 |
 | `Bash(*PGSERVICEFILE=*)` | psql-env | always; matching to be verified in T2 |
 | `Bash(*PGPASSFILE=*)` | psql-env | always; matching to be verified in T2 |
+| `Bash(*databricks *)` | sql-executor | always, in every route mode; the host asks before every command of the Databricks CLI |
+| `Bash(*DATABRICKS_*)` | databricks-env | always |
+| `Bash(*dbsqlcli *)` | sql-executor | always; another SQL client of a Databricks workspace |
+| `Bash(*dbsqlcli)` | sql-executor | always; the same client with nothing after its name (SQL by stdin) |
 | `Bash(duckdb -no-init *)` | import | always |
 | `Bash(duckdb --no-init *)` | import | always |
 | `Bash(duckdb * -f *)` | cli-flag | always |
@@ -132,9 +143,16 @@ The placeholder `mcp__<server>__*` is filled by the `connect` section with the s
       "Read(~/.dbt/profiles.yml)",
       "Read(~/.snowflake/**)",
       "Read(~/.databrickscfg)",
+      "Read(~/.databricks/**)",
       "Read(~/.config/gcloud/application_default_credentials.json)",
       "Read(~/.aws/credentials)",
       "Bash(claude mcp *)",
+      "Bash(*databricks *auth *token*)",
+      "Bash(*databricks *auth *env *)",
+      "Bash(*databricks *auth *env)",
+      "Bash(*databricks *auth *describe*--sensitive*)",
+      "Bash(*databricks *tokens *create*)",
+      "Bash(*databricks *token/create*)",
       "Edit(~/.claude/skills/datastack/**)",
       "Edit(~/.claude/skills/ds-*/**)",
       "Edit(~/.agents/skills/ds-*/**)"
@@ -153,6 +171,10 @@ The placeholder `mcp__<server>__*` is filled by the `connect` section with the s
       "Bash(*PGPORT=*)",
       "Bash(*PGSERVICEFILE=*)",
       "Bash(*PGPASSFILE=*)",
+      "Bash(*databricks *)",
+      "Bash(*DATABRICKS_*)",
+      "Bash(*dbsqlcli *)",
+      "Bash(*dbsqlcli)",
       "Bash(duckdb -no-init *)",
       "Bash(duckdb --no-init *)",
       "Bash(duckdb * -f *)",
@@ -192,6 +214,7 @@ The placeholder `mcp__<server>__*` is filled by the `connect` section with the s
 
 - `locked` route (DuckDB over the local copy or the lab): zero prompts on the recipe and on case writes; a `duckdb` command without the exact recipe, or with `-f`, `-cmd`, `-init`, `-unsigned`, `-unredacted`, `-serve`, `-connect` or `-ui` (one or two dashes), prompts. A bare `duckdb -unsigned` with nothing between the program and the flag matches no rule and goes to the classifier.
 - Postgres routes (`psql` direct or pooler, the MCP server): the host prompts on the SQL executor at every probe, in every route mode, `auto` included (D65). On an MCP route the ask is `mcp__<server>__*`, so every tool of the registered server prompts, metadata tools included (D68), until `postgres_verify` (D62) labels the mode `verified-read-only` and the person asks, through `ds-connect`, to stop the approval on every query: then that rule gives way to the mark `mcp__<server>__datastack_verified_read_only` and to an ask by name on each tool that can change data or that dataStack does not know (Decision 1 of 2026-12-08). With an unverified role, with `bypassPermissions` set in a settings file when the connection was made, or with an allow of yours that names that server (`mcp__<prefix>` alone, or anything that begins with `mcp__<prefix>__`) in one of the three settings files the check reads, it stays on every tool; `bypassPermissions` started by a flag of the command line is not detected. No allow for `psql` in any mode (D30). `sh -c`, `bash -c`, `zsh -c` and `PG*=` on the command line have their own ask rules because they do not start with `psql`; whether a rule written on an env assignment fires is still to be verified in T2. In `auto` the classifier's "Production Reads" rule may block reads of a production database until you name the target.
+- Databricks routes (the CLI, or the vendor's SQL MCP server): the host prompts on every command of the Databricks CLI (`Bash(*databricks *)`) and on every tool of the registered server, `poll_sql_result` included, in every mode, `auto` included (measured on 2.1.337: 3 of 3 with the rule; without it `auto` let the 3 through). Nothing lifts that approval in this version, and there is no allow. The rule fires on any command text that holds `databricks ` (a folder of that name after `cd`, a commit message). `databricks auth token`, `auth env` and `auth describe --sensitive`, which print a secret, are denied, and so is a read of `~/.databrickscfg` or `~/.databricks/`. Not covered, pinned in `tests/attacks/test_databricks_lock.py`: a script file that holds the command, another client of the same workspace (`dbsqlcli`, an SDK in a Python script), the word put together at run time, and the tokens the CLI keeps in the system keychain, which no rule of the host names. The lines of the recipe's here-document are not matched against the rules: a statement is asked about like every command of the CLI, whatever words it holds.
 - MCP configuration: the agent never reads `.mcp.json`, `.claude.json` or its backups (deny rules), and never runs `claude mcp` (deny `Bash(claude mcp *)`): `get` prints headers, args and env values in plain text, `list` prints the stdio command line and connects to every server. You add MCP servers yourself, in `/mcp` or in your terminal; the agent learns their names from the tools of the session.
 - Local registry: every write under `.datastack/local/` prompts (one approval per file import, zero per probe).
 

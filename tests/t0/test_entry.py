@@ -258,8 +258,8 @@ def test_the_descriptions_promise_only_what_ships():
 # A3: the first connection made through ds-connect goes on to the first door
 # ---------------------------------------------------------------------------
 HAND_OVER = ("the connection check above already ran the section, as a first run. It ended in a stop: stop with it. It ended `DONE` or `DONE_WITH_CONCERNS`: the person is "
-             "connected. Stop with that stop code, and after it write one more line, the last of the turn, `next.ask` (HQ, 2026-12-08: someone who just connected is told "
-             "what to do next; here, and only here, the stop code is not the last line). When they wrote a question about their business besides the request to connect, load `ds-investigate` instead "
+             "connected. After the lines of the section write one more line, the last of the turn, `next.ask` (HQ, 2026-12-08: someone who just connected is told "
+             "what to do next), and no stop code (HQ, 2026-12-27: the end of a connection is the result, a warning when there is one, the status line and the next step). When they wrote a question about their business besides the request to connect, load `ds-investigate` instead "
              "with the Skill tool (on a host without that tool, the way that host loads a skill) in this same turn, passing only that question in their words; from there "
              "the rules of that skill are the ones that hold. No question of your own and never a command for the person to type.")
 
@@ -273,6 +273,8 @@ def test_a_first_connection_through_ds_connect_ends_there_or_hands_the_question_
     first = step1.split("- **Not registered:**")[1].split("\n- **")[0]
     assert "It ended in a stop: stop with it." in first, "a connection that did not land is never followed by another skill"
     assert first.strip() == HAND_OVER, "pinned whole: no menu of this skill follows a first connection"
+    # HQ, 2026-12-27: a run of this skill that finished shows no stop code; a stop that needs the person still does
+    assert "**A run that finished shows no stop code**" in step1 and "A stop that needs the person (`NEEDS_*`, `BLOCKED`) is written" in step1
     row = gen.load_screen()["ds_connect"]["next.ask"]
     assert all("`/ds-investigate`" in row[lang] for lang in ("en", "pt", "es")), "the next step, named, in each language"
     # HQ, 2026-12-22: the end of a connection also names the review, for who came to review a change
